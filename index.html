@@ -13,6 +13,14 @@
             background-color: #121212; /* 어두운 배경색 */
             color: #ffffff; /* 기본 글자색 */
             line-height: 1.6;
+            min-height: 100vh;
+            scroll-behavior: smooth;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(0,255,204,0.22), transparent 24%),
+                radial-gradient(circle at 80% 15%, rgba(0, 140, 255, 0.20), transparent 28%),
+                radial-gradient(circle at 50% 80%, rgba(255, 0, 153, 0.16), transparent 24%),
+                linear-gradient(135deg, #050816 0%, #111827 45%, #0f172a 100%);
+            background-attachment: fixed;
         }
         
         /* 상단 메뉴바 */
@@ -24,7 +32,7 @@
             top: 0;
             z-index: 100;
         }
-        header h1 { margin: 0; color: #00ffcc; font-size: 24px; }
+        header h1 { margin: 0; color: #00ffcc; font-size: 36px; letter-spacing: 0.08em; }
         nav { margin-top: 15px; }
         nav a { 
             color: #ffffff; 
@@ -45,17 +53,76 @@
         section h2 { color: #00ffcc; margin-bottom: 20px; font-size: 28px; }
 
         /* 첫 화면 (인사말) */
-        .hero { text-align: center; padding: 120px 20px; border-bottom: none; }
-        .hero h2 { font-size: 2.5em; margin-bottom: 10px; color: #ffffff; }
-        .hero p { font-size: 1.2em; color: #aaaaaa; }
+        .hero {
+            text-align: center;
+            padding: 120px 20px;
+            border-bottom: none;
+            position: relative;
+            overflow: hidden;
+            margin: 0;
+            width: 100%;
+            max-width: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,255,204,0.10) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,204,0.10) 1px, transparent 1px);
+            background-size: 32px 32px;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.08), transparent 70%);
+            pointer-events: none;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,255,204,0.12) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,204,0.12) 1px, transparent 1px);
+            background-size: 32px 32px;
+            opacity: 0.35;
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+            pointer-events: none;
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
+        .hero h2 { font-size: 2.5em; margin-bottom: 10px; color: #ffffff; position: relative; z-index: 1; text-shadow: 0 0 12px rgba(0,255,204,0.45); }
+        .hero p { font-size: 1.2em; color: #aaaaaa; position: relative; z-index: 1; text-shadow: 0 0 6px rgba(0,0,0,0.3); }
 
         /* 게임 소개 카드 */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
         .game-card { 
             background-color: #1e1e1e; 
             border-radius: 12px; 
             overflow: hidden; 
-            margin-top: 30px; 
             box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
         }
         .game-card img { 
             width: 100%; 
@@ -63,7 +130,7 @@
             display: block; 
             background-color: #333; 
         }
-        .game-info { padding: 30px; }
+        .game-info { padding: 30px; flex: 1; }
         .game-info h3 { margin-top: 0; font-size: 24px; }
         
         /* 버튼 스타일 */
@@ -109,7 +176,8 @@
 
     <!-- 상단 메뉴바 영역 -->
     <header>
-        <h1>포트폴리오</h1>
+        <h1>Portfoilo
+        </h1>
         <nav>
             <a href="#about">자기소개</a>
             <a href="#game">나의 게임</a>
@@ -119,60 +187,63 @@
 
     <!-- 첫 화면 인사말 영역 -->
     <section class="hero">
-        <h2>온양고등학교 바이브 코딩 게임</h2>
+        <h2>온양고등학교 Ai바이브 코딩</h2>
         <p>상상을 현실로 만드는 재미있는 게임을 개발하고 있습니다.</p>
     </section>
 
     <!-- 자기소개 영역 -->
     <section id="about">
         <h2>🧑‍💻 자기소개</h2>
-        <p>저는 온양고에 재학중인 엄기혁입니다</p>
-        <p><strong>사용 가능한 툴:</strong> html, css, js 바이브 코딩</p>
+        <p>안녕하세요. 아이디어를 코드로 빚어내는 온양고등학교 엄기혁입니다.</p>
+        <p>웹 브라우저만 있으면 누구나 접속해서 즐길 수 있는 HTML/JS 기반의 캐주얼 아케이드 게임을 바이브 코딩을 활용해 개발했습니다.</p>
+        <p><strong>사용 가능한 툴:</strong> HTML, CSS, JavaScript 바이브 코딩</p>
     </section>
 
     <!-- 게임 소개 영역 -->
     <section id="game">
-        <h2>🕹️ 나의 게임</h2>
-        <div class="game-card">
-            <img src="https://via.placeholder.com/800x450/333333/00ffcc?text=Endless+BrickBreak" alt="Endless BrickBreak 스크린샷">
-            <div class="game-info">
-                <h3>Endless BrickBreak</h3>
-                <p><strong>장르:</strong> 액션 / RPG / 퍼즐</p>
-                <p>강렬한 비주얼과 업그레이드 시스템을 갖춘 브릭 브레이크 게임입니다. 다양한 스킬과 보스를 상대하며 최고 점수를 노려보세요.</p>
-                <a href="벽돌깨기.html" class="btn" target="_blank">게임 플레이하기</a>
-                <a href="javascript:void(0)" class="btn" onclick="showGamePreview('벽돌깨기.html','Endless BrickBreak')">미리보기</a>
+        <h2>⚡나의 게임,프로그램⚡
+        </h2>
+        <div class="game-grid">
+            <div class="game-card">
+                <img src="images/brick-preview.png" alt="Endless BrickBreak 스크린샷">
+                <div class="game-info">
+                    <h3>Endless BrickBreak</h3>
+                    <p><strong>장르:</strong> 액션 / RPG / 퍼즐</p>
+                    <p><strong>로그라이트 아케이드 (Rogue-lite Arcade):</strong> 매번 무작위로 주어지는 능력을 선택하고 조합하는 시스템이 돋보입니다.</p>
+                    <p><strong>엔드리스 슈팅 벽돌 깨기 (Endless Shooting Brick Breaker):</strong> 끝없이 내려오는 벽돌을 특수 기믹과 함께 쏘아 부수는 직관적인 액션성이 강점입니다.</p>
+                    <a href="벽돌깨기.html" class="btn" target="_blank">게임 플레이하기</a>
+                    <a href="javascript:void(0)" class="btn" onclick="showGamePreview('벽돌깨기.html','Endless BrickBreak')">미리보기</a>
+                </div>
             </div>
-        </div>
-        <div class="game-card">
-            <img src="https://via.placeholder.com/800x450/111111/00ffcc?text=Neon+Snake" alt="Neon Snake 스크린샷">
-            <div class="game-info">
-                <h3>Neon Snake</h3>
-                <p><strong>장르:</strong> 아케이드 / 퍼즐</p>
-                <p>화려한 네온 색감과 스테이지 기반 장애물 맵이 특징인 지렁이 게임입니다. 단계별로 더욱 도전적인 맵을 클리어하세요.</p>
-                <a href="지렁이%20게임.html" class="btn" target="_blank">게임 플레이하기</a>
-                <a href="javascript:void(0)" class="btn" onclick="showGamePreview('지렁이%20게임.html','Neon Snake')">미리보기</a>
+            <div class="game-card">
+                <img src="images/snake-preview.png" alt="Neon Snake 스크린샷">
+                <div class="game-info">
+                    <h3>Neon Snake</h3>
+                    <p><strong>장르:</strong> 아케이드 / 퍼즐</p>
+                    <p>화려한 네온 색감과 스테이지 기반 장애물 맵이 특징인 지렁이 게임입니다. 단계별로 더욱 도전적인 맵을 클리어하세요.</p>
+                    <a href="지렁이%20게임.html" class="btn" target="_blank">게임 플레이하기</a>
+                    <a href="javascript:void(0)" class="btn" onclick="showGamePreview('지렁이%20게임.html','Neon Snake')">미리보기</a>
+                </div>
             </div>
-        </div>
-
-        <div class="game-card">
-            <img src="https://via.placeholder.com/800x450/1e293b/60a5fa?text=HTML+CSS+JS" alt="웹 개발 기초 연구소 스크린샷">
-            <div class="game-info">
-                <h3>웹 개발 기초 3단 연구소</h3>
-                <p><strong>장르:</strong> 학습 도구 / 실습 페이지</p>
-                <p>HTML, CSS, JavaScript의 핵심 개념을 직접 실습하며 익힐 수 있는 인터랙티브 학습 페이지입니다.</p>
-                <a href="html,css,js/index.html" class="btn" target="_blank">프로그램 열기</a>
-                <a href="javascript:void(0)" class="btn" onclick="showGamePreview('html,css,js/index.html','웹 개발 기초 연구소')">미리보기</a>
+            <div class="game-card">
+                <img src="images/webdev-preview.png" alt="웹 개발 기초 연구소 스크린샷">
+                <div class="game-info">
+                    <h3>웹 개발 기초 3단 연구소</h3>
+                    <p><strong>장르:</strong> 학습 도구 / 실습 페이지</p>
+                    <p>HTML, CSS, JavaScript의 핵심 개념을 직접 실습하며 익힐 수 있는 인터랙티브 학습 페이지입니다.</p>
+                    <a href="html,css,js/index.html" class="btn" target="_blank">프로그램 열기</a>
+                    <a href="javascript:void(0)" class="btn" onclick="showGamePreview('html,css,js/index.html','웹 개발 기초 연구소')">미리보기</a>
+                </div>
             </div>
-        </div>
-
-        <div class="game-card">
-            <img src="https://via.placeholder.com/800x450/0f172a/f59e0b?text=Study+Helper" alt="Study Helper 스크린샷">
-            <div class="game-info">
-                <h3>Study Helper</h3>
-                <p><strong>장르:</strong> 학습 관리 / 생산성 도구</p>
-                <p>국어·영어·수학·사회 4대 과목을 위한 타이머, 백색소음, 플래시카드, 퀴즈 기능을 담은 학습 보조 도구입니다.</p>
-                <a href="study/index.html" class="btn" target="_blank">프로그램 열기</a>
-                <a href="javascript:void(0)" class="btn" onclick="showGamePreview('study/index.html','Study Helper')">미리보기</a>
+            <div class="game-card">
+                <img src="images/study-preview.png" alt="Study Helper 스크린샷">
+                <div class="game-info">
+                    <h3>Study Helper</h3>
+                    <p><strong>장르:</strong> 학습 관리 / 생산성 도구</p>
+                    <p>국어·영어·수학·사회 4대 과목을 위한 타이머, 백색소음, 플래시카드, 퀴즈 기능을 담은 학습 보조 도구입니다.</p>
+                    <a href="study/index.html" class="btn" target="_blank">프로그램 열기</a>
+                    <a href="javascript:void(0)" class="btn" onclick="showGamePreview('study/index.html','Study Helper')">미리보기</a>
+                </div>
             </div>
         </div>
 
@@ -197,7 +268,7 @@
 
     <!-- 하단 영역 -->
     <footer>
-        <p>© 2026 [본인 이름]. 모든 권리 보유.</p>
+        <p>© 2026 엄기혁. 모든 권리 보유.</p>
     </footer>
 
     <script>
