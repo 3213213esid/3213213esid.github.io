@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4대 과목 스마트 학습 플래너 & 학습도움 (Study Helper)</title>
+  <!-- Google Fonts & FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- [Header] 🎯 D-Day | 🎵 백색소음 | 오늘의 총 학습 시간 | 🔥 Streak -->
+    <header class="app-header glass-panel">
+      <div class="header-brand">
+        <h1><i class="fa-solid fa-graduation-cap text-accent"></i> Study Helper <span style="font-size:14px; font-weight:400;">v2.0</span></h1>
+        <p>국어·영어·수학·사회 몰입 학습 보조 시스템</p>
+      </div>
+      
+      <div class="header-widgets">
+        <!-- D-Day 카운터 -->
+        <div class="widget-item d-day-widget" id="dDayWidget" onclick="openModal('ddayModal')">
+          <i class="fa-solid fa-calendar-check"></i>
+          <span id="dDayDisplay">D-Day 설정</span>
+        </div>
+        
+        <!-- 백색소음 BGM 플레이어 -->
+        <div class="widget-item noise-widget">
+          <i class="fa-solid fa-music"></i>
+          <select id="noiseSelect" class="noise-select">
+            <option value="none">소음 없음</option>
+            <option value="rain">🌧️ 빗소리</option>
+            <option value="cafe">☕ 카페 소음</option>
+            <option value="library">📚 도서관 소음</option>
+          </select>
+          <button id="noisePlayBtn" class="noise-btn" onclick="toggleNoise()">
+            <i class="fa-solid fa-play"></i>
+          </button>
+          <input type="range" id="noiseVolume" min="0" max="1" step="0.1" value="0.5" style="width: 50px; accent-color: var(--accent-color);">
+        </div>
+        
+        <!-- 오늘의 총 학습 시간 -->
+        <div class="widget-item total-time-widget">
+          <i class="fa-solid fa-clock"></i>
+          <span>오늘: <strong id="totalTimeDisplay">00:00:00</strong></span>
+        </div>
+        
+        <!-- 연속 학습 트래커 -->
+        <div class="widget-item streak-widget">
+          <i class="fa-solid fa-fire"></i>
+          <span><strong id="streakDisplay">0</strong>일 연속</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- [Main Dashboard Grid] 4대 과목 -->
+    <main class="dashboard-grid">
+      
+      <!-- 🇰🇷 국어 (Korean) - Mint Theme -->
+      <section class="subject-card glass-panel korean" id="cardKorean">
+        <div class="subject-header">
+          <div class="subject-info">
+            <div class="subject-icon">국</div>
+            <h2 class="subject-title">국어 (Korean)</h2>
+          </div>
+          <span class="text-korean"><i class="fa-solid fa-book-open"></i></span>
+        </div>
+
+        <!-- 타이머 영역 -->
+        <div class="timer-container">
+          <div class="timer-mode-selector">
+            <button class="timer-mode-btn active" onclick="setTimerMode('korean', 'stopwatch')">스톱워치</button>
+            <button class="timer-mode-btn" onclick="setTimerMode('korean', 'pomodoro')">뽀모도로</button>
+          </div>
+          <div class="timer-display" id="koreanTimer">00:00:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary btn-play" id="koreanPlayBtn" onclick="toggleTimer('korean')">
+              <i class="fa-solid fa-play"></i> 시작
+            </button>
+            <button class="btn btn-secondary" onclick="resetTimer('korean')">
+              <i class="fa-solid fa-rotate-left"></i> 리셋
+            </button>
+          </div>
+        </div>
+
+        <!-- 국어 특화: WPM 속도 계산기 -->
+        <div class="subject-tool">
+          <div class="subject-tool-title">
+            <i class="fa-solid fa-gauge-high"></i> 지문 읽기 WPM 속도 측정
+          </div>
+          <div class="wpm-calculator">
+            <div class="wpm-inputs">
+              <input type="number" id="wpmCharCount" class="input-text" placeholder="글자 수 입력" min="1">
+              <button class="btn btn-primary" id="wpmBtn" onclick="toggleWpmTimer()" style="flex: 1;">읽기 시작</button>
+            </div>
+            <div class="wpm-result" id="wpmResult">글자 수를 입력하고 읽기 시작을 누르세요.</div>
+          </div>
+        </div>
+
+        <!-- 국어 특화: 필수 어휘 & 사자성어 -->
+        <div class="vocab-section">
+          <div class="subject-tool-title">
+            <i class="fa-solid fa-spell-check"></i> 필수 어휘 & 사자성어
+          </div>
+          <div class="vocab-list" id="koreanVocabList">
+            <!-- Dynamic elements will be inserted here -->
+          </div>
+          <div class="wpm-inputs" style="margin-top: 5px;">
+            <input type="text" id="koreanWordInput" class="input-text" placeholder="단어/사자성어" style="font-size:12px; padding:6px;">
+            <input type="text" id="koreanMeaningInput" class="input-text" placeholder="뜻" style="font-size:12px; padding:6px;">
+            <button class="btn btn-secondary" onclick="addKoreanVocab()" style="padding: 6px 12px; font-size:12px;">추가</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 🔤 영어 (English) - Blue Theme -->
+      <section class="subject-card glass-panel english" id="cardEnglish">
+        <div class="subject-header">
+          <div class="subject-info">
+            <div class="subject-icon">영</div>
+            <h2 class="subject-title">영어 (English)</h2>
+          </div>
+          <span class="text-english"><i class="fa-solid fa-language"></i></span>
+        </div>
+
+        <!-- 타이머 영역 -->
+        <div class="timer-container">
+          <div class="timer-mode-selector">
+            <button class="timer-mode-btn active" onclick="setTimerMode('english', 'stopwatch')">스톱워치</button>
+            <button class="timer-mode-btn" onclick="setTimerMode('english', 'pomodoro')">뽀모도로</button>
+          </div>
+          <div class="timer-display" id="englishTimer">00:00:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary btn-play" id="englishPlayBtn" onclick="toggleTimer('english')">
+              <i class="fa-solid fa-play"></i> 시작
+            </button>
+            <button class="btn btn-secondary" onclick="resetTimer('english')">
+              <i class="fa-solid fa-rotate-left"></i> 리셋
+            </button>
+          </div>
+        </div>
+
+        <!-- 영어 특화: TTS 단어 플래시카드 -->
+        <div class="english-tools">
+          <div class="subject-tool-title">
+            <i class="fa-solid fa-circle-play"></i> TTS 단어 암기 플래시카드
+          </div>
+          <div class="flashcard-deck">
+            <div class="flashcard" id="englishFlashcard" onclick="flipFlashcard()">
+              <div class="card-face card-front">
+                <div class="flashcard-actions">
+                  <button class="card-btn" onclick="playWordTTS(event)"><i class="fa-solid fa-volume-high"></i></button>
+                </div>
+                <div class="flashcard-word" id="cardWordDisplay">등록된 단어가 없습니다</div>
+                <span style="font-size: 11px; color: var(--text-secondary); margin-top: 10px;">클릭하여 뒤집기</span>
+              </div>
+              <div class="card-face card-back">
+                <div class="flashcard-meaning" id="cardMeaningDisplay">의미가 표시됩니다</div>
+                <span style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">클릭하여 뒤집기</span>
+              </div>
+            </div>
+          </div>
+          <div class="flashcard-controls">
+            <button class="btn btn-secondary" onclick="prevFlashcard()" style="padding: 4px 8px; font-size:11px;"><i class="fa-solid fa-chevron-left"></i> 이전</button>
+            <span id="flashcardIndexDisplay">0 / 0</span>
+            <button class="btn btn-secondary" onclick="nextFlashcard()" style="padding: 4px 8px; font-size:11px;">다음 <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          
+          <!-- 단어 등록 및 사전 검색 -->
+          <div class="dict-search-box">
+            <input type="text" id="englishWordInput" class="input-text" placeholder="영단어 추가" style="font-size:12px; padding:6px;">
+            <input type="text" id="englishMeaningInput" class="input-text" placeholder="뜻" style="font-size:12px; padding:6px;">
+            <button class="btn btn-primary" onclick="addEnglishWord()" style="padding: 6px 12px; font-size:12px; flex:none;">추가</button>
+            <button class="btn btn-secondary" onclick="searchDictionary()" style="padding: 6px 12px; font-size:12px; flex:none;" title="사전 검색"><i class="fa-solid fa-search"></i></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 📐 수학 (Math) - Red/Pink Theme -->
+      <section class="subject-card glass-panel math" id="cardMath">
+        <div class="subject-header">
+          <div class="subject-info">
+            <div class="subject-icon">수</div>
+            <h2 class="subject-title">수학 (Math)</h2>
+          </div>
+          <span class="text-math"><i class="fa-solid fa-calculator"></i></span>
+        </div>
+
+        <!-- 타이머 영역 -->
+        <div class="timer-container">
+          <div class="timer-mode-selector">
+            <button class="timer-mode-btn active" onclick="setTimerMode('math', 'stopwatch')">스톱워치</button>
+            <button class="timer-mode-btn" onclick="setTimerMode('math', 'pomodoro')">뽀모도로</button>
+          </div>
+          <div class="timer-display" id="mathTimer">00:00:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary btn-play" id="mathPlayBtn" onclick="toggleTimer('math')">
+              <i class="fa-solid fa-play"></i> 시작
+            </button>
+            <button class="btn btn-secondary" onclick="resetTimer('math')">
+              <i class="fa-solid fa-rotate-left"></i> 리셋
+            </button>
+          </div>
+        </div>
+
+        <!-- 수학 특화: 공식 팝업 모달 열기 -->
+        <div class="math-tools">
+          <button class="btn btn-primary" onclick="openModal('formulaModal')" style="background: var(--color-math);"><i class="fa-solid fa-square-root-variable"></i> 필수 수학 공식 팝업</button>
+          
+          <!-- 실수 방지 오답 체크리스트 -->
+          <div>
+            <div class="subject-tool-title">
+              <i class="fa-solid fa-circle-exclamation"></i> 나의 실수 방지 체크리스트
+            </div>
+            <div class="math-checklist" id="mathChecklist">
+              <!-- Dynamic checklist -->
+            </div>
+            <div class="wpm-inputs" style="margin-top: 8px;">
+              <input type="text" id="mathMistakeInput" class="input-text" placeholder="내가 자주하는 실수 유형 추가" style="font-size:12px; padding:6px;">
+              <button class="btn btn-secondary" onclick="addMathChecklistItem()" style="padding: 6px 12px; font-size:12px;">추가</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 🌍 사회 (Social Studies) - Yellow/Orange Theme -->
+      <section class="subject-card glass-panel social" id="cardSocial">
+        <div class="subject-header">
+          <div class="subject-info">
+            <div class="subject-icon">사</div>
+            <h2 class="subject-title">사회 (Social Studies)</h2>
+          </div>
+          <span class="text-social"><i class="fa-solid fa-globe"></i></span>
+        </div>
+
+        <!-- 타이머 영역 -->
+        <div class="timer-container">
+          <div class="timer-mode-selector">
+            <button class="timer-mode-btn active" onclick="setTimerMode('social', 'stopwatch')">스톱워치</button>
+            <button class="timer-mode-btn" onclick="setTimerMode('social', 'pomodoro')">뽀모도로</button>
+          </div>
+          <div class="timer-display" id="socialTimer">00:00:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary btn-play" id="socialPlayBtn" onclick="toggleTimer('social')">
+              <i class="fa-solid fa-play"></i> 시작
+            </button>
+            <button class="btn btn-secondary" onclick="resetTimer('social')">
+              <i class="fa-solid fa-rotate-left"></i> 리셋
+            </button>
+          </div>
+        </div>
+
+        <!-- 사회 특화: 퀴즈 생성기 -->
+        <div class="social-tools">
+          <div class="subject-tool-title">
+            <i class="fa-solid fa-circle-question"></i> 키워드 빈칸 퀴즈 테스터
+          </div>
+          <div class="quiz-container">
+            <div class="quiz-question" id="quizQuestionDisplay">등록된 퀴즈가 없습니다. 퀴즈를 등록하세요.</div>
+            <div class="quiz-answer-input">
+              <input type="text" id="quizAnswerInput" class="input-text" placeholder="정답 입력" style="font-size:12px; padding:6px;">
+              <button class="btn btn-primary" onclick="checkQuizAnswer()" style="background:var(--color-social); font-size:12px; padding:6px 12px; flex:none;">제출</button>
+            </div>
+            <div id="quizFeedback" style="font-size:12px; font-weight:500; min-height: 18px;"></div>
+            <div style="display:flex; justify-content:space-between; font-size:11px;">
+              <button class="btn btn-secondary" onclick="loadNextQuiz()" style="padding: 2px 6px; font-size:11px;">다른 퀴즈</button>
+              <button class="btn btn-secondary" onclick="deleteCurrentQuiz()" style="padding: 2px 6px; font-size:11px; color:#ef4444;"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          
+          <div class="wpm-inputs">
+            <input type="text" id="socialQuestionInput" class="input-text" placeholder="문장 (예: [민주주의]는 국민이 주인인 제도다)" style="font-size:12px; padding:6px;">
+            <button class="btn btn-secondary" onclick="addSocialQuiz()" style="padding: 6px 12px; font-size:12px; flex:none;">퀴즈 등록</button>
+          </div>
+
+          <!-- 개념 완료도 진척도 바 -->
+          <div class="progress-bar-container">
+            <div class="progress-info">
+              <span>📚 개념 암기 진척도</span>
+              <span id="socialProgressPercent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="socialProgressFill"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- [Analytics & Settings] 학습 비중 차트 & 주간 잔디 트래커 & 설정 -->
+    <footer class="bottom-section">
+      <!-- 📊 오늘 과목별 학습 비중 (Chart) -->
+      <section class="analytics-card glass-panel">
+        <div class="card-title-container">
+          <h3><i class="fa-solid fa-chart-pie text-accent"></i> 오늘 과목별 학습 비중</h3>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="todayRatioChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 📅 주간 학습 기록 잔디 트래커 & 세팅 -->
+      <section class="analytics-card glass-panel" style="justify-content: flex-start; gap: 16px;">
+        <div class="card-title-container">
+          <h3><i class="fa-solid fa-calendar-days text-accent"></i> 최근 4주 학습 기록 잔디 트래커</h3>
+          <span style="font-size:12px; color:var(--text-secondary);">하루 목표: 6시간 (360분)</span>
+        </div>
+        
+        <div class="tracker-container">
+          <div class="grass-tracker" id="grassTracker">
+            <!-- 28 Days dynamic SVG/Div grass elements -->
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary);">
+            <span>4주 전</span>
+            <div style="display:flex; gap:4px; align-items:center;">
+              <span>덜 공부함</span>
+              <span style="display:inline-block; width:10px; height:10px; background:rgba(255,255,255,0.03); border-radius:2px;"></span>
+              <span style="display:inline-block; width:10px; height:10px; background:rgba(16,185,129,0.2); border-radius:2px;"></span>
+              <span style="display:inline-block; width:10px; height:10px; background:rgba(16,185,129,0.4); border-radius:2px;"></span>
+              <span style="display:inline-block; width:10px; height:10px; background:rgba(16,185,129,0.7); border-radius:2px;"></span>
+              <span style="display:inline-block; width:10px; height:10px; background:rgba(16,185,129,0.9); border-radius:2px;"></span>
+              <span>더 공부함</span>
+            </div>
+            <span>오늘</span>
+          </div>
+        </div>
+
+        <!-- 설정 버튼바 -->
+        <div class="settings-panel glass-panel" style="margin-top:auto; background:rgba(0,0,0,0.15);">
+          <div class="settings-group">
+            <button class="btn btn-secondary" onclick="openModal('settingsModal')"><i class="fa-solid fa-sliders"></i> 설정</button>
+            <button class="btn btn-secondary" onclick="toggleThemeMode()"><i class="fa-solid fa-circle-half-stroke"></i> 다크/라이트</button>
+          </div>
+          <div class="settings-group">
+            <button class="btn btn-secondary" onclick="exportData()"><i class="fa-solid fa-download"></i> 내보내기</button>
+            <button class="btn btn-secondary" onclick="openModal('importModal')"><i class="fa-solid fa-upload"></i> 가져오기</button>
+            <button class="btn btn-secondary" onclick="resetTodayData()" style="color:#ef4444; border-color:rgba(239,68,68,0.2);"><i class="fa-solid fa-trash-can"></i> 오늘 기록 리셋</button>
+          </div>
+        </div>
+      </section>
+    </footer>
+
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  
+  <!-- 🎯 D-Day 설정 모달 -->
+  <div class="modal-overlay" id="ddayModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-calendar-check text-accent"></i> D-Day 설정</h3>
+        <button class="modal-close-btn" onclick="closeModal('ddayModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="dDayTitleInput">목표 시험/이벤트 이름</label>
+          <input type="text" id="dDayTitleInput" class="input-text" placeholder="예: 2027 수능, 중간고사">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dDayDateInput">날짜 설정</label>
+          <input type="date" id="dDayDateInput" class="input-text">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('ddayModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveDDay()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ 환경 설정 모달 -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-sliders text-accent"></i> 목표 학습 시간 설정</h3>
+        <button class="modal-close-btn" onclick="closeModal('settingsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="targetMinutesInput">하루 총 목표 학습 시간 (분)</label>
+          <input type="number" id="targetMinutesInput" class="input-text" min="10" max="1440" placeholder="기본 360분">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('settingsModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveSettings()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📐 수학 공식 팝업 모달 -->
+  <div class="modal-overlay" id="formulaModal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-square-root-variable text-math"></i> 필수 수학 공식 퀵 참조</h3>
+        <button class="modal-close-btn" onclick="closeModal('formulaModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="formula-grid" id="formulaGrid">
+          <!-- 공식들이 dynamic하게 로드됨 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('formulaModal')" style="width:100%;">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📂 데이터 가져오기 모달 -->
+  <div class="modal-overlay" id="importModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-upload text-accent"></i> 백업 데이터 가져오기</h3>
+        <button class="modal-close-btn" onclick="closeModal('importModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="importJsonInput">JSON 데이터 입력</label>
+          <textarea id="importJsonInput" class="input-text" rows="8" placeholder="여기에 백업한 JSON 문자열을 붙여넣으세요..." style="resize: vertical; font-family: monospace; font-size:11px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('importModal')">취소</button>
+        <button class="btn btn-primary" onclick="importData()">가져오기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="subjects.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

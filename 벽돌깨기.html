@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endless brick break - Synergy System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background-color: #03050a;
+    color: #f8fafc;
+    font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #game-container {
+    position: relative;
+    width: 96vw;
+    height: 94vh;
+    box-shadow: 0 0 50px rgba(0, 240, 255, 0.25);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #1e293b;
+    background: #050811;
+    display: flex;
+    flex-direction: row;
+  }
+  
+  #canvas-wrapper {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* 상단 HUD */
+  #hud {
+    position: absolute; top: 0; left: 0; width: 100%;
+    padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;
+    font-weight: bold; font-size: 1.1rem; color: #f8fafc; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(3, 5, 10, 0.95), transparent);
+    z-index: 5;
+  }
+  .hud-left, .hud-center, .hud-right { display: flex; align-items: center; gap: 12px; }
+  .hud-item span { color: #00f0ff; font-size: 1.25rem; text-shadow: 0 0 8px rgba(0, 240, 255, 0.6); }
+  .hud-gold span { color: #ffe600; font-size: 1.35rem; text-shadow: 0 0 10px rgba(255, 230, 0, 0.5); }
+  .shield-badge { color: #38bdf8; background: rgba(56, 189, 248, 0.2); padding: 2px 8px; border-radius: 12px; border: 1px solid #38bdf8; font-size: 0.9rem; }
+
+  /* 액티브 스킬 패널 UI */
+  #skill-panel {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #a855f7;
+    border-radius: 20px;
+    padding: 3px 8px;
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+  }
+  .skill-selector-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    opacity: 0.5;
+  }
+  .skill-selector-btn.active {
+    opacity: 1.0;
+    background: rgba(168, 85, 247, 0.3);
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
+    transform: scale(1.15);
+  }
+  #skill-gauge-container {
+    width: 80px; height: 10px; background: rgba(255,255,255,0.1);
+    border-radius: 5px; overflow: hidden; border: 1px solid #a855f7;
+    margin-left: 4px;
+    position: relative;
+  }
+  #skill-gauge-bar {
+    width: 100%; height: 100%; background: linear-gradient(90deg, #ec4899, #a855f7, #00f0ff);
+    transition: width 0.1s linear;
+  }
+  #skill-text {
+    font-size: 0.75rem; color: #ffe600; font-weight: bold; margin-left: 2px; text-shadow: 0 0 5px rgba(255,230,0,0.8);
+  }
+
+  /* 현재 테마 표시 뱃지 */
+  #theme-badge {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #00f0ff;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.85rem;
+    color: #f8fafc;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+  }
+
+  /* 타이머 게이지 바 */
+  #perk-timer-container {
+    width: 90px; height: 10px; background: rgba(255,255,255,0.1);
+    border-radius: 5px; overflow: hidden; border: 1px solid rgba(0, 240, 255, 0.4);
+  }
+  #perk-timer-bar {
+    width: 0%; height: 100%; background: linear-gradient(90deg, #00f0ff, #a855f7);
+    transition: width 0.1s linear;
+  }
+
+  /* 일시정지 버튼 */
+  #pause-btn {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1.5px solid #00f0ff;
+    color: #00f0ff;
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  #pause-btn:hover {
+    background: #00f0ff; color: #050811;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+  }
+
+  /* 우측 사이드바 */
+  #sidebar {
+    width: 250px;
+    height: 100%;
+    background: #0b0f19;
+    border-left: 2px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+    z-index: 6;
+  }
+
+  .sidebar-title {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #00f0ff;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* 상점 영역 */
+  #shop-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .shop-btn {
+    width: 100%; height: 58px; background: #050811;
+    border: 1.5px solid #00f0ff; border-radius: 10px; color: white;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s ease; padding: 4px;
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.1);
+  }
+  .shop-btn:hover:not(:disabled) {
+    background: rgba(0, 240, 255, 0.15); transform: translateY(-2px);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+  }
+  .shop-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    background: rgba(0, 240, 255, 0.3);
+  }
+  .shop-btn:disabled { border-color: #334155; box-shadow: none; opacity: 0.4; cursor: not-allowed; }
+  .btn-title { font-size: 0.82rem; font-weight: bold; color: #f8fafc; }
+  .btn-level { font-size: 0.7rem; color: #94a3b8; }
+  .btn-cost { font-size: 0.85rem; font-weight: bold; color: #ffe600; margin-top: 1px; }
+
+  /* 보유 능력 현황 패널 */
+  #perk-list-panel {
+    flex: 1;
+    background: #050811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #perk-list-content {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    padding-right: 2px;
+  }
+
+  #perk-list-content::-webkit-scrollbar { width: 4px; }
+  #perk-list-content::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+
+  .perk-status-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0f172a;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    font-size: 0.8rem;
+  }
+  .perk-status-item.synergy-active {
+    background: rgba(255, 230, 0, 0.1);
+    border: 1px solid #ffe600;
+    box-shadow: 0 0 8px rgba(255, 230, 0, 0.4);
+  }
+  .perk-status-name { display: flex; align-items: center; gap: 6px; color: #f8fafc; }
+  .perk-status-lvl { color: #a855f7; font-weight: bold; }
+
+  /* 오버레이 */
+  .overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(5, 8, 17, 0.92); backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 10;
+  }
+
+  #pause-screen {
+    background: rgba(5, 8, 17, 0.75) !important;
+    backdrop-filter: blur(5px) !important;
+  }
+
+  .hidden { display: none !important; }
+  h1 { font-size: 2.8rem; color: #00f0ff; margin-bottom: 0.5rem; text-shadow: 0 0 20px rgba(0, 240, 255, 0.8); }
+  p { color: #cbd5e1; font-size: 1.05rem; margin-bottom: 1.5rem; text-align: center; line-height: 1.5; }
+  
+  .btn {
+    background: linear-gradient(135deg, #00f0ff, #0284c7); color: #050811;
+    border: none; padding: 0.9rem 2.2rem; font-size: 1.2rem; font-weight: bold;
+    border-radius: 12px; cursor: pointer; box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+    transition: all 0.2s;
+  }
+  .btn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 0 30px rgba(0, 240, 255, 0.8); }
+
+  .perk-cards-container {
+    display: flex; gap: 20px; margin-top: 15px; max-width: 95%; flex-wrap: wrap; justify-content: center;
+  }
+  .perk-card {
+    background: #0f172a; border: 2px solid #a855f7; border-radius: 16px;
+    padding: 20px 16px; width: 230px; display: flex; flex-direction: column;
+    align-items: center; text-align: center; cursor: pointer;
+    transition: all 0.25s ease; box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);
+    position: relative;
+  }
+  .perk-card:hover {
+    transform: translateY(-8px) scale(1.04);
+    border-color: #00f0ff; box-shadow: 0 0 30px rgba(0, 240, 255, 0.6);
+    background: rgba(15, 23, 42, 0.95);
+  }
+  .perk-badge {
+    background: linear-gradient(135deg, #a855f7, #ec4899); color: white;
+    font-size: 0.78rem; font-weight: bold; padding: 3px 12px; border-radius: 12px;
+    margin-bottom: 10px; box-shadow: 0 0 8px rgba(168, 85, 247, 0.5);
+  }
+  .perk-badge.new {
+    background: linear-gradient(135deg, #00f0ff, #0284c7);
+    color: #050811; box-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+  }
+  .perk-icon { font-size: 2.6rem; margin-bottom: 8px; }
+  .perk-title { font-size: 1.15rem; font-weight: bold; color: #00f0ff; margin-bottom: 6px; }
+  .perk-desc { font-size: 0.85rem; color: #cbd5e1; line-height: 1.4; }
+
+  .cannon-info {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,0.7); font-size: 0.8rem; pointer-events: none; z-index: 5;
+    background: rgba(5,8,17,0.7); padding: 4px 14px; border-radius: 20px;
+    border: 1px solid rgba(0, 240, 255, 0.2); text-align: center; white-space: nowrap;
+  }
+
+  .brick-gimmick-info {
+    display: flex; gap: 12px; margin-bottom: 1.5rem; background: rgba(15, 23, 42, 0.8);
+    padding: 10px 18px; border-radius: 12px; border: 1px solid rgba(0, 240, 255, 0.3);
+    font-size: 0.85rem; color: #cbd5e1; text-align: left;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <div id="canvas-wrapper">
+    <div id="hud">
+      <div class="hud-left">
+        <div class="hud-item">SCORE <span id="hud-score">0</span></div>
+        <div class="hud-item hud-gold">GOLD <span id="hud-gold">0 G</span></div>
+        <div id="shield-indicator" class="shield-badge hidden">🛡️ 방어막 <span id="hud-shield">0</span></div>
+      </div>
+
+      <div class="hud-center">
+        <!-- 필살기 UI 패널 -->
+        <div id="skill-panel">
+          <button class="skill-selector-btn active" id="btn-skill-1" onclick="selectSkill('TIME_STOP')" title="[1] 시간 정지">⏱️</button>
+          <button class="skill-selector-btn" id="btn-skill-2" onclick="selectSkill('NUKE')" title="[2] 궤도 폭격">💣</button>
+          <button class="skill-selector-btn" id="btn-skill-3" onclick="selectSkill('ENERGY_WAVE')" title="[3] 에너지 파동">🌊</button>
+          <div id="skill-gauge-container">
+            <div id="skill-gauge-bar"></div>
+          </div>
+          <span id="skill-text">READY</span>
+        </div>
+
+        <div id="theme-badge">🌲 숲</div>
+        <div id="perk-timer-container">
+          <div id="perk-timer-bar"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-item">BEST <span id="hud-best">0</span></div>
+        <button id="pause-btn" onclick="togglePause()" title="일시정지 (우클릭 / P)">⏸️</button>
+      </div>
+    </div>
+
+    <div class="cannon-info">🚀 [Spacebar] 필살기 발사 | [1,2,3] 스킬 변경 | 🧬 펄크 궁극 진화 시스템 | 🖱️ 우클릭/P: 일시정지</div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="start-screen" class="overlay">
+      <h1>ENDLESS BRICK BREAK</h1>
+      <p>특정 펄크 조합으로 궁극 능력을 진화시키세요!<br>❄️절대영도 레이저 | ⚡플라즈마 폭발 | 👑마이더스의 손</p>
+      
+      <div class="brick-gimmick-info">
+        <div>🌀 <b>블랙홀:</b> 탄환 끌어당김</div>
+        <div>🛡️ <b>장갑:</b> 정면 데미지 50% 감쇄</div>
+        <div>🚚 <b>무빙:</b> 좌우 이동 방해</div>
+        <div>💥 <b>TNT:</b> 파괴 시 대폭발</div>
+      </div>
+
+      <button class="btn" onclick="startGame()">게임 시작</button>
+    </div>
+
+    <!-- 일시정지 화면 -->
+    <div id="pause-screen" class="overlay hidden">
+      <h1>PAUSED</h1>
+      <p id="pause-gold" style="color: #ffe600; font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem; text-shadow: 0 0 12px rgba(255, 230, 0, 0.6);">💰 보유 골드: 0 G</p>
+      <p style="color: #cbd5e1; font-size: 1rem; margin-bottom: 2rem;">게임이 일시정지 되었습니다.<br>우클릭 또는 버튼을 누르면 재개됩니다.</p>
+      <button class="btn" onclick="togglePause()">게임 재개</button>
+    </div>
+
+    <div id="perk-screen" class="overlay hidden">
+      <h1 style="color: #a855f7; text-shadow: 0 0 20px rgba(168, 85, 247, 0.8);">능력 선택</h1>
+      <p>원하는 능력을 선택하세요! 동일 펄크 Lv.2 달성 시 궁극 시너지가 자동 개포됩니다.</p>
+      <div class="perk-cards-container" id="perk-cards-wrapper"></div>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+      <h1 style="color: #ff2a6d; text-shadow: 0 0 20px rgba(255, 42, 109, 0.8); margin-bottom: 0.5rem;">GAME OVER</h1>
+      <p id="final-score-text" style="margin-bottom: 1.5rem;">최종 점수: 0</p>
+      <button class="btn" onclick="startGame()">다시 도전</button>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="sidebar-title">⚡ 기체 강화 상점</div>
+    <div id="shop-panel">
+      <button class="shop-btn" id="btn-damage">
+        <div class="btn-title">💥 공격력</div>
+        <div class="btn-level" id="lvl-damage">Lv.1 (데미지 1.0)</div>
+        <div class="btn-cost" id="cost-damage">20 G</div>
+      </button>
+
+      <button class="shop-btn" id="btn-rate">
+        <div class="btn-title">⚡ 연사속도</div>
+        <div class="btn-level" id="lvl-rate">Lv.1</div>
+        <div class="btn-cost" id="cost-rate">30 G</div>
+      </button>
+
+      <button class="shop-btn" id="btn-speed">
+        <div class="btn-title">🚀 탄속 강화</div>
+        <div class="btn-level" id="lvl-speed">Lv.1</div>
+        <div class="btn-cost" id="cost-speed">25 G</div>
+      </button>
+
+      <button class="shop-btn" id="btn-multi">
+        <div class="btn-title">🔱 멀티샷</div>
+        <div class="btn-level" id="lvl-multi">Lv.1 (1발)</div>
+        <div class="btn-cost" id="cost-multi">300 G</div>
+      </button>
+    </div>
+
+    <div id="perk-list-panel">
+      <div class="sidebar-title" style="color: #a855f7; border-color: rgba(168, 85, 247, 0.3);">
+        🔮 보유 및 궁극 진화
+      </div>
+      <div id="perk-list-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const canvasWrapper = document.getElementById('canvas-wrapper');
+
+/* 🌌 5단계 다이나믹 배경 테마 정의 */
+const THEMES = [
+  {
+    name: '🌲 숲 (Forest)',
+    badge: '🌲 숲',
+    bgTop: '#041d0e', bgMid: '#0a381b', bgBot: '#115028',
+    gridColor: 'rgba(34, 197, 94, 0.07)',
+    accent: '#22c55e',
+    particleColors: ['#4ade80', '#22c55e', '#86efac'],
+    type: 'LEAF'
+  },
+  {
+    name: '🏜️ 사막 (Desert)',
+    badge: '🏜️ 사막',
+    bgTop: '#240d03', bgMid: '#451a06', bgBot: '#6d2b09',
+    gridColor: 'rgba(249, 115, 22, 0.07)',
+    accent: '#f97316',
+    particleColors: ['#fb923c', '#fdba74', '#f59e0b'],
+    type: 'SAND'
+  },
+  {
+    name: '🧊 남극 (Antarctica)',
+    badge: '🧊 남극',
+    bgTop: '#041628', bgMid: '#0b3352', bgBot: '#15527b',
+    gridColor: 'rgba(56, 189, 248, 0.08)',
+    accent: '#38bdf8',
+    particleColors: ['#bae6fd', '#e0f2fe', '#ffffff'],
+    type: 'SNOW'
+  },
+  {
+    name: '🏙️ 도시 (City)',
+    badge: '🏙️ 도시',
+    bgTop: '#100826', bgMid: '#221040', bgBot: '#3b1263',
+    gridColor: 'rgba(168, 85, 247, 0.08)',
+    accent: '#a855f7',
+    particleColors: ['#f472b6', '#00f0ff', '#c084fc'],
+    type: 'NEON'
+  },
+  {
+    name: '🌴 정글 (Jungle)',
+    badge: '🌴 정글',
+    bgTop: '#041f0b', bgMid: '#0f3a14', bgBot: '#1c5a21',
+    gridColor: 'rgba(132, 204, 22, 0.08)',
+    accent: '#84cc16',
+    particleColors: ['#facc15', '#a3e635', '#4ade80'],
+    type: 'FIREFLY'
+  }
+];
+
+let currentThemeIdx = 0;
+let bgGridOffset = 0;
+const bgParticles = [];
+const NUM_BG_PARTICLES = 65;
+
+function initBackground() {
+  bgParticles.length = 0;
+  for (let i = 0; i < NUM_BG_PARTICLES; i++) {
+    bgParticles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      radius: Math.random() * 2.2 + 0.6,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: Math.random() * 0.8 + 0.2,
+      alpha: Math.random() * 0.7 + 0.3,
+      angle: Math.random() * Math.PI * 2,
+      colorIdx: Math.floor(Math.random() * 3)
+    });
+  }
+}
+
+function updateBackground() {
+  bgGridOffset = (bgGridOffset + 0.45) % 40;
+  const theme = THEMES[currentThemeIdx];
+
+  bgParticles.forEach(p => {
+    if (theme.type === 'LEAF') {
+      p.y += p.vy * 0.8;
+      p.x += Math.sin(p.angle) * 0.6;
+      p.angle += 0.02;
+    } else if (theme.type === 'SAND') {
+      p.x += p.vy * 1.8 + 0.5;
+      p.y += (Math.random() - 0.5) * 0.4;
+    } else if (theme.type === 'SNOW') {
+      p.y += p.vy * 1.2;
+      p.x += Math.sin(p.angle) * 0.4;
+      p.angle += 0.015;
+    } else if (theme.type === 'NEON') {
+      p.y -= p.vy * 0.9;
+      p.x += Math.cos(p.angle) * 0.5;
+      p.angle += 0.03;
+    } else if (theme.type === 'FIREFLY') {
+      p.x += Math.cos(p.angle) * 0.8;
+      p.y += Math.sin(p.angle) * 0.8;
+      p.angle += (Math.random() - 0.5) * 0.1;
+      p.alpha = 0.3 + Math.abs(Math.sin(Date.now() * 0.002 + p.x));
+    }
+
+    if (p.y > canvas.height + 10) { p.y = -10; p.x = Math.random() * canvas.width; }
+    if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+    if (p.x > canvas.width + 10) { p.x = -10; p.y = Math.random() * canvas.height; }
+    if (p.x < -10) { p.x = canvas.width + 10; p.y = Math.random() * canvas.height; }
+  });
+}
+
+function drawBackground() {
+  const theme = THEMES[currentThemeIdx];
+
+  const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bgGradient.addColorStop(0, theme.bgTop);
+  bgGradient.addColorStop(0.5, theme.bgMid);
+  bgGradient.addColorStop(1, theme.bgBot);
+  ctx.fillStyle = bgGradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.strokeStyle = theme.gridColor;
+  ctx.lineWidth = 1;
+
+  const gridSize = 40;
+  for (let x = 0; x <= canvas.width; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = bgGridOffset; y <= canvas.height; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  bgParticles.forEach(p => {
+    ctx.fillStyle = theme.particleColors[p.colorIdx];
+    ctx.globalAlpha = p.alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function resizeCanvas() {
+  canvas.width = canvasWrapper.clientWidth;
+  canvas.height = canvasWrapper.clientHeight;
+  initBackground();
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let gameState = 'START';
+let score = 0, gold = 0;
+let highScore = localStorage.getItem('endless_brick_break_best') || 0;
+let animFrameId = null;
+
+let waveCount = 0;
+let bossCount = 0;
+let brickSpeed = 0.35;
+let frameCounter = 0;
+
+let perkTimer = 0;
+const PERK_INTERVAL = 850;
+
+let bossTimer = 0;
+const BOSS_INTERVAL = 2700;
+
+let laserTimer = 0;
+
+/* ⚡ 액티브 필살기 시스템 변수 */
+let activeSkill = 'TIME_STOP';
+let skillCooldown = 0;
+const MAX_SKILL_COOLDOWN = 1000;
+let timeStopTimer = 0;
+let screenShakeTimer = 0;
+let shockwaves = [];
+
+/* 🧬 펄크 궁극 진화 (Synergy System) 활성화 상태 */
+let synergies = {
+  absoluteZero: false, // ❄️ 절대영도 레이저 (빙결 + 레이저)
+  plasmaExplosion: false, // ⚡ 플라즈마 폭발 (스플래시 + 체인)
+  midasTouch: false // 👑 마이더스의 손 (골드 + 잭팟)
+};
+
+const ALL_PERKS = [
+  {
+    id: 'ICE_BULLET', title: '🧊 빙결탄', icon: '🧊', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `발사 시 ${nextLvl * 5}% 확률로 빙결탄이 나갑니다. (적중 시 0.7초간 80% 감속)`,
+    apply: (lvl) => { perks.iceLevel = lvl; }
+  },
+  {
+    id: 'LASER_BEAM', title: '🔴 궤도 레이저', icon: '🔴', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `2초마다 조준 방향으로 관통하는 빛줄기를 쏏니다. (데미지: ${nextLvl * 250}%)`,
+    apply: (lvl) => { perks.laserLevel = lvl; }
+  },
+  {
+    id: 'CRIT', title: '🎯 급소 타격', icon: '🎯', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `치명타 확률이 ${nextLvl * 15}%로 증가합니다.`,
+    apply: (lvl) => { perks.critRate = lvl * 0.15; }
+  },
+  {
+    id: 'GOLD', title: '💰 황금 광산', icon: '💰', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `골드 획득량이 +${nextLvl * 35}% 증가합니다.`,
+    apply: (lvl) => { perks.goldMultiplier = 1 + (lvl * 0.35); }
+  },
+  {
+    id: 'SLOW', title: '❄️ 시간 지연', icon: '❄️', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `벽돌 하강 속도가 ${nextLvl * 12}% 감소합니다.`,
+    apply: (lvl) => { perkSlowBonus = 1 - (lvl * 0.12); }
+  },
+  {
+    id: 'SPLASH', title: '💥 스플래시', icon: '💥', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `착탄 시 주변에 ${nextLvl * 25}% 스플래시 피해를 줍니다.`,
+    apply: (lvl) => { perks.splashRate = lvl * 0.25; }
+  },
+  {
+    id: 'POWER', title: '⚡ 화력 각성', icon: '⚡', level: 0, maxLevel: 10,
+    getDesc: (nextLvl) => `대포 공격력이 즉시 +3.0 증가합니다.`,
+    apply: (lvl) => { cannon.damage += 3.0; }
+  },
+  {
+    id: 'MULTISHOT', title: '🔱 가속 분산탄', icon: '🔱', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `발사되는 탄환 수가 +1발 추가됩니다.`,
+    apply: (lvl) => { cannon.multishot += 1; }
+  },
+  {
+    id: 'PIERCE', title: '⚡ 탄환 관통', icon: '⚡', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `탄환 관통 횟수가 +1회 증가합니다.`,
+    apply: (lvl) => { perks.pierceCount += 1; }
+  },
+  {
+    id: 'BOUNCE', title: '🎾 리바운드 파워', icon: '🎾', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `벽에 튕길 때마다 데미지가 +${nextLvl * 20}% 증가합니다.`,
+    apply: (lvl) => { perks.bounceBoostRate = lvl * 0.20; }
+  },
+  {
+    id: 'GIANT', title: '🔮 거대 탄환', icon: '🔮', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `탄환 크기가 확대되고 데미지가 +${nextLvl * 25}% 증가합니다.`,
+    apply: (lvl) => { perks.giantScale = 1 + (lvl * 0.25); cannon.damage *= 1.25; }
+  },
+  {
+    id: 'SHIELD', title: '🛡️ 긴급 방어막', icon: '🛡️', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `위험 경계선을 막아주는 방어막을 +1개 획득합니다.`,
+    apply: (lvl) => { perks.shieldCount += 1; }
+  },
+  {
+    id: 'EXECUTE', title: '💀 단죄의 일격', icon: '💀', level: 0, maxLevel: 4,
+    getDesc: (nextLvl) => `체력이 ${nextLvl * 12}% 이하인 벽돌을 즉시 처형합니다.`,
+    apply: (lvl) => { perks.executeHpRatio = lvl * 0.12; }
+  },
+  {
+    id: 'RAPID', title: '🔥 오버클럭 연사', icon: '🔥', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `연사 속도가 더욱 빨라집니다.`,
+    apply: (lvl) => { cannon.fireInterval = Math.max(1, cannon.fireInterval - 1.8); }
+  },
+  {
+    id: 'CHAIN', title: '⚡ 체인 라이트닝', icon: '⚡', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `타격 시 ${nextLvl * 18}% 확률로 주변 3개 벽돌에 연쇄 번개를 가합니다.`,
+    apply: (lvl) => { perks.chainChance = lvl * 0.18; }
+  },
+  {
+    id: 'ACID', title: '🧪 산성 부식', icon: '🧪', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `모든 탄환 공격 데미지가 +${nextLvl * 16}% 추가 증폭됩니다.`,
+    apply: (lvl) => { perks.acidMultiplier = 1 + (lvl * 0.16); }
+  },
+  {
+    id: 'JACKPOT', title: '🎰 럭키 잭팟', icon: '🎰', level: 0, maxLevel: 5,
+    getDesc: (nextLvl) => `${nextLvl * 6}% 확률로 5배 잭팟 폭발 및 +80G를 즉시 획득합니다.`,
+    apply: (lvl) => { perks.jackpotChance = lvl * 0.06; }
+  }
+];
+
+let perkSlowBonus = 1.0;
+let perks = {
+  iceLevel: 0, laserLevel: 0, critRate: 0, goldMultiplier: 1.0, splashRate: 0, pierceCount: 0,
+  bounceBoostRate: 0, giantScale: 1.0, shieldCount: 0, executeHpRatio: 0,
+  chainChance: 0, acidMultiplier: 1.0, jackpotChance: 0, repelChance: 0
+};
+
+/* 🧬 궁극 진화 (시너지 시스템) 실시간 갱신 함수 */
+function checkSynergies() {
+  const getLvl = (id) => ALL_PERKS.find(p => p.id === id)?.level || 0;
+
+  // 1. ❄️ 절대영도 레이저 (빙결탄 Lv.2+ AND 궤도 레이저 Lv.2+)
+  synergies.absoluteZero = (getLvl('ICE_BULLET') >= 2 && getLvl('LASER_BEAM') >= 2);
+
+  // 2. ⚡ 플라즈마 폭발 (스플래시 Lv.2+ AND 체인 라이트닝 Lv.2+)
+  synergies.plasmaExplosion = (getLvl('SPLASH') >= 2 && getLvl('CHAIN') >= 2);
+
+  // 3. 👑 마이더스의 손 (황금 광산 Lv.2+ AND 럭키 잭팟 Lv.2+)
+  synergies.midasTouch = (getLvl('GOLD') >= 2 && getLvl('JACKPOT') >= 2);
+}
+
+const cannon = {
+  x: 0, y: 0,
+  baseRadius: 30, barrelLength: 42, barrelWidth: 16,
+  angle: -Math.PI / 2,
+  damage: 1.0, fireInterval: 12, bulletSpeed: 7.5, multishot: 1
+};
+
+const upgrades = {
+  damage: { level: 1, baseCost: 20, costMult: 1.08, maxLevel: 200 },
+  rate:   { level: 1, baseCost: 30, costMult: 1.09, maxLevel: 100 },
+  speed:  { level: 1, baseCost: 25, costMult: 1.08, maxLevel: 100 },
+  multi:  { level: 1, baseCost: 300, costMult: 2.2, maxLevel: 10 }
+};
+
+let balls = [], bricks = [], particles = [], goldTexts = [], shards = [], activeLasers = [];
+
+let mouseX = canvas.width / 2;
+let mouseY = 100;
+
+function formatNum(num) {
+  if (num >= 1e12) return (num / 1e12).toFixed(1) + 'T';
+  if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
+  if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+  if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+  return Math.ceil(num).toString();
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = e.clientX - rect.left;
+  mouseY = e.clientY - rect.top;
+});
+
+document.getElementById('game-container').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+    togglePause();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    togglePause();
+  }
+  if (e.code === 'Space' || e.key === ' ') {
+    e.preventDefault();
+    useActiveSkill();
+  }
+  if (e.key === '1') selectSkill('TIME_STOP');
+  if (e.key === '2') selectSkill('NUKE');
+  if (e.key === '3') selectSkill('ENERGY_WAVE');
+});
+
+function selectSkill(skillType) {
+  activeSkill = skillType;
+  document.getElementById('btn-skill-1').classList.toggle('active', skillType === 'TIME_STOP');
+  document.getElementById('btn-skill-2').classList.toggle('active', skillType === 'NUKE');
+  document.getElementById('btn-skill-3').classList.toggle('active', skillType === 'ENERGY_WAVE');
+}
+
+function useActiveSkill() {
+  if (gameState !== 'PLAYING' || skillCooldown > 0) return;
+
+  skillCooldown = MAX_SKILL_COOLDOWN;
+
+  if (activeSkill === 'TIME_STOP') {
+    timeStopTimer = 180;
+    spawnGoldText(canvas.width / 2, canvas.height / 2 - 50, '⏱️ TIME STOP!!');
+    createParticles(canvas.width / 2, canvas.height / 2, '#00f0ff', 40);
+  } else if (activeSkill === 'NUKE') {
+    screenShakeTimer = 25;
+    const nukeDamage = Math.max(cannon.damage * 25, 40 + waveCount * 30) * perks.acidMultiplier;
+    
+    spawnGoldText(canvas.width / 2, canvas.height / 2 - 50, '💣 TACTICAL NUKE!!');
+    
+    bricks.forEach(b => {
+      if (!b.alive) return;
+      b.hp -= nukeDamage;
+      createParticles(b.x + b.width / 2, b.y + b.height / 2, '#ff2a6d', 12);
+      if (b.hp <= 0) hitBrick(b);
+    });
+  } else if (activeSkill === 'ENERGY_WAVE') {
+    shockwaves.push({
+      x: cannon.x,
+      y: cannon.y,
+      radius: 10,
+      maxRadius: Math.max(canvas.width, canvas.height) * 1.2,
+      speed: 28
+    });
+
+    const marginTop = 45;
+    const waveDamage = cannon.damage * 10 * perks.acidMultiplier;
+
+    spawnGoldText(cannon.x, cannon.y - 60, '🌊 SHIELD WAVE!!');
+
+    bricks.forEach(b => {
+      if (!b.alive) return;
+      b.y = Math.max(marginTop, b.y - 250);
+      b.hp -= waveDamage;
+      createParticles(b.x + b.width / 2, b.y + b.height / 2, '#38bdf8', 10);
+      if (b.hp <= 0) hitBrick(b);
+    });
+  }
+
+  updateHUD();
+}
+
+function togglePause() {
+  if (gameState === 'PLAYING') {
+    gameState = 'PAUSED';
+    document.getElementById('pause-gold').innerText = `💰 보유 골드: ${formatNum(gold)} G`;
+    document.getElementById('pause-screen').classList.remove('hidden');
+    document.getElementById('pause-btn').innerText = '▶️';
+  } else if (gameState === 'PAUSED') {
+    gameState = 'PLAYING';
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('pause-btn').innerText = '⏸️';
+    gameLoop();
+  }
+}
+
+function triggerPerkSelection() {
+  gameState = 'PERK_SELECT';
+  stopAutoUpgrade();
+  const container = document.getElementById('perk-cards-wrapper');
+  container.innerHTML = '';
+
+  const available = ALL_PERKS.filter(p => p.level < p.maxLevel);
+  const shuffled = [...available].sort(() => 0.5 - Math.random());
+  const selected = shuffled.slice(0, 3);
+
+  selected.forEach(p => {
+    const nextLvl = p.level + 1;
+    const card = document.createElement('div');
+    card.className = 'perk-card';
+
+    const badgeText = p.level === 0 ? '✨ NEW' : `Lv.${p.level} ➔ Lv.${nextLvl}`;
+    const badgeClass = p.level === 0 ? 'perk-badge new' : 'perk-badge';
+
+    card.innerHTML = `
+      <div class="${badgeClass}">${badgeText}</div>
+      <div class="perk-icon">${p.icon}</div>
+      <div class="perk-title">${p.title}</div>
+      <div class="perk-desc">${p.getDesc(nextLvl)}</div>
+    `;
+    card.onclick = () => selectPerk(p);
+    container.appendChild(card);
+  });
+
+  document.getElementById('perk-screen').classList.remove('hidden');
+}
+
+function selectPerk(perkObj) {
+  perkObj.level += 1;
+  perkObj.apply(perkObj.level);
+  checkSynergies();
+
+  document.getElementById('perk-screen').classList.add('hidden');
+  perkTimer = 0;
+  gameState = 'PLAYING';
+  updateHUD();
+  updateShopUI();
+  updatePerkDisplay();
+  gameLoop();
+}
+
+function updatePerkDisplay() {
+  const content = document.getElementById('perk-list-content');
+  content.innerHTML = '';
+
+  // 🧬 궁극 진화 시너지 활성화 현황
+  if (synergies.absoluteZero) {
+    content.appendChild(createSynergyElem('❄️ 절대영도 레이저', '적 2.5초 완전 정지'));
+  }
+  if (synergies.plasmaExplosion) {
+    content.appendChild(createSynergyElem('⚡ 플라즈마 폭발', '연쇄 폭발 연쇄 스플래시'));
+  }
+  if (synergies.midasTouch) {
+    content.appendChild(createSynergyElem('👑 마이더스의 손', '잭팟 시 황금 변환 및 대량 흡수'));
+  }
+
+  const acquired = ALL_PERKS.filter(p => p.level > 0);
+
+  if (acquired.length === 0 && !synergies.absoluteZero && !synergies.plasmaExplosion && !synergies.midasTouch) {
+    content.innerHTML = '<div style="color: #64748b; font-size: 0.8rem; text-align: center; margin-top: 30px;">획득한 능력 없음</div>';
+    return;
+  }
+
+  acquired.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'perk-status-item';
+    const titleOnly = p.title.replace(/^[^\s]+\s/, '');
+
+    item.innerHTML = `
+      <div class="perk-status-name">
+        <span>${p.icon}</span>
+        <span>${titleOnly}</span>
+      </div>
+      <div class="perk-status-lvl">Lv.${p.level}</div>
+    `;
+    content.appendChild(item);
+  });
+}
+
+function createSynergyElem(name, desc) {
+  const item = document.createElement('div');
+  item.className = 'perk-status-item synergy-active';
+  item.innerHTML = `
+    <div class="perk-status-name" style="color: #ffe600; font-weight: bold;">
+      <span>🧬</span>
+      <span>${name}</span>
+    </div>
+    <div class="perk-status-lvl" style="color: #00f0ff; font-size: 0.7rem;">활성</div>
+  `;
+  return item;
+}
+
+function spawnRow() {
+  waveCount++;
+  currentThemeIdx = Math.floor((waveCount - 1) / 12) % THEMES.length;
+  updateHUD();
+
+  const padding = 6;
+  const marginTop = 45;
+  const availableWidth = canvas.width - 32;
+
+  const cols = 12; 
+  const brickWidth = (availableWidth - (cols - 1) * padding) / cols;
+  const brickHeight = brickWidth; 
+
+  const baseHp = Math.max(1, Math.floor((1 + waveCount * 2.0 + Math.pow(waveCount, 1.7) * 0.95) * Math.pow(1.032, waveCount) + (score / 20)));
+
+  for (let c = 0; c < cols; c++) {
+    if (Math.random() < 0.15) continue;
+
+    let hp = baseHp;
+    let type = 'NORMAL';
+    const rand = Math.random();
+
+    if (rand < 0.06) {
+      type = 'TNT';
+    } else if (rand < 0.12) {
+      type = 'BLACKHOLE';
+      hp = Math.ceil(baseHp * 1.5);
+    } else if (rand < 0.18) {
+      type = 'ARMORED';
+      hp = Math.ceil(baseHp * 1.8);
+    } else if (rand < 0.24) {
+      type = 'MOVING';
+      hp = Math.ceil(baseHp * 1.2);
+    } else if (rand < 0.38) {
+      type = 'HARD';
+      hp = Math.ceil(baseHp * 2.2);
+    }
+
+    bricks.push({
+      x: 16 + c * (brickWidth + padding),
+      y: marginTop,
+      width: brickWidth,
+      height: brickHeight,
+      hp: hp,
+      maxHp: hp,
+      type: type,
+      moveDir: Math.random() < 0.5 ? 1 : -1,
+      moveSpeed: Math.random() * 1.2 + 0.8,
+      freezeTimer: 0,
+      isMidasGold: false,
+      alive: true
+    });
+  }
+}
+
+function spawnBoss() {
+  bossCount++;
+
+  const padding = 6;
+  const marginTop = 45;
+  const availableWidth = canvas.width - 32;
+  const cols = 12;
+  const singleW = (availableWidth - (cols - 1) * padding) / cols;
+
+  const bossWidth = singleW * 4 + padding * 3;
+  const bossHeight = singleW * 2 + padding;
+
+  bricks = [];
+
+  const baseHp = Math.max(1, Math.floor((1 + waveCount * 2.0 + Math.pow(waveCount, 1.7) * 0.95) * Math.pow(1.030, waveCount) + (score / 20)));
+  const bossHpScale = Math.pow(2.05, bossCount - 1);
+  const bossHp = Math.floor(baseHp * 45 * bossHpScale);
+
+  bricks.push({
+    x: canvas.width / 2 - bossWidth / 2,
+    y: marginTop,
+    width: bossWidth,
+    height: bossHeight,
+    hp: bossHp,
+    maxHp: bossHp,
+    type: 'BOSS',
+    bossLvl: bossCount,
+    freezeTimer: 0,
+    isMidasGold: false,
+    alive: true
+  });
+
+  spawnGoldText(canvas.width / 2, marginTop + bossHeight / 2, `👑 BOSS Lv.${bossCount} APPEARED!`);
+  createParticles(canvas.width / 2, marginTop + bossHeight / 2, '#ff0055', 35);
+}
+
+function updateCannonAngle() {
+  let dx = mouseX - cannon.x;
+  let dy = mouseY - cannon.y;
+  if (dy > -20) dy = -20;
+  cannon.angle = Math.atan2(dy, dx);
+}
+
+/* ❄️ [궁극 진화 1] 절대영도 레이저 파트 적용 */
+function fireLaserBeam() {
+  const x1 = cannon.x;
+  const y1 = cannon.y;
+  const len = Math.max(canvas.width, canvas.height) * 2;
+  const vx = Math.cos(cannon.angle);
+  const vy = Math.sin(cannon.angle);
+  const x2 = x1 + vx * len;
+  const y2 = y1 + vy * len;
+
+  const laserDamage = cannon.damage * (perks.laserLevel * 2.5) * perks.acidMultiplier;
+  const laserIsIce = Math.random() < (perks.iceLevel * 0.05);
+
+  // ❄️ 절대영도 레이저 시너지 적용: 레이저 타격 시 2.5초(150프레임) 정지!
+  const freezeDuration = synergies.absoluteZero ? 150 : 42;
+
+  bricks.forEach(b => {
+    if (!b.alive) return;
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    const wx = cx - x1;
+    const wy = cy - y1;
+    const proj = wx * vx + wy * vy;
+
+    if (proj > 0) {
+      const dist = Math.abs(wx * vy - wy * vx);
+      if (dist < (b.width * 0.55)) {
+        let actualDmg = laserDamage;
+        if (b.type === 'ARMORED' && vy < 0) actualDmg *= 0.5;
+        b.hp -= actualDmg;
+
+        if (laserIsIce || synergies.absoluteZero) {
+          b.freezeTimer = freezeDuration;
+        }
+
+        createParticles(cx, cy, synergies.absoluteZero ? '#00f0ff' : (laserIsIce ? '#38bdf8' : '#ff0055'), 8);
+        if (b.hp <= 0) hitBrick(b);
+      }
+    }
+  });
+
+  activeLasers.push({
+    x1, y1, x2, y2,
+    isIce: laserIsIce || synergies.absoluteZero,
+    width: 8 + perks.laserLevel * 3,
+    life: 14, maxLife: 14
+  });
+}
+
+function fireCannon() {
+  updateCannonAngle();
+
+  const muzzleX = cannon.x + Math.cos(cannon.angle) * cannon.barrelLength;
+  const muzzleY = cannon.y + Math.sin(cannon.angle) * cannon.barrelLength;
+
+  const MAX_BALLS = 180;
+  let count = cannon.multishot;
+  let dmgMult = 1;
+
+  if (balls.length >= MAX_BALLS) {
+    dmgMult = Math.ceil(count / 2);
+    count = Math.max(1, Math.floor(count / 2));
+  }
+
+  const spread = 0.08;
+
+  for (let i = 0; i < count; i++) {
+    let currentAngle = cannon.angle;
+    if (count > 1) {
+      currentAngle += (i - (count - 1) / 2) * spread;
+    }
+
+    const isCrit = Math.random() < perks.critRate;
+    const isIce = Math.random() < (perks.iceLevel * 0.05);
+
+    let baseDmg = cannon.damage * perks.acidMultiplier * dmgMult;
+    const finalDamage = isCrit ? baseDmg * 3 : baseDmg;
+    
+    let baseRadius = isCrit ? 7 : 5.5;
+    if (perks.giantScale > 1) baseRadius *= perks.giantScale;
+    if (dmgMult > 1) baseRadius *= 1.15;
+
+    balls.push({
+      x: muzzleX, y: muzzleY,
+      dx: Math.cos(currentAngle) * cannon.bulletSpeed,
+      dy: Math.sin(currentAngle) * cannon.bulletSpeed,
+      damage: finalDamage,
+      isCrit: isCrit,
+      isIce: isIce,
+      radius: baseRadius,
+      pierce: perks.pierceCount,
+      life: 600
+    });
+  }
+
+  createParticles(muzzleX, muzzleY, THEMES[currentThemeIdx].accent, 2);
+}
+
+let upgradeTimeout = null;
+let upgradeInterval = null;
+
+function buyUpgrade(type) {
+  const up = upgrades[type];
+  const cost = Math.floor(up.baseCost * Math.pow(up.costMult, up.level - 1));
+
+  if (up.level >= up.maxLevel || gold < cost) return false;
+
+  gold -= cost;
+  up.level++;
+
+  if (type === 'damage') cannon.damage += 0.35;
+  if (type === 'rate') cannon.fireInterval = Math.max(1, 12 - (up.level - 1) * 0.16);
+  if (type === 'speed') cannon.bulletSpeed += 0.22;
+  if (type === 'multi') cannon.multishot = up.level;
+
+  updateHUD();
+  updateShopUI();
+  return true;
+}
+
+function startAutoUpgrade(type) {
+  buyUpgrade(type);
+  stopAutoUpgrade();
+
+  upgradeTimeout = setTimeout(() => {
+    upgradeInterval = setInterval(() => {
+      const success = buyUpgrade(type);
+      if (!success) stopAutoUpgrade();
+    }, 50);
+  }, 200);
+}
+
+function stopAutoUpgrade() {
+  if (upgradeTimeout) clearTimeout(upgradeTimeout);
+  if (upgradeInterval) clearInterval(upgradeInterval);
+  upgradeTimeout = null;
+  upgradeInterval = null;
+}
+
+function initShopEvents() {
+  const types = ['damage', 'rate', 'speed', 'multi'];
+  types.forEach(type => {
+    const btn = document.getElementById(`btn-${type}`);
+    
+    btn.addEventListener('mousedown', (e) => {
+      if (e.button === 0) startAutoUpgrade(type);
+    });
+    
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      startAutoUpgrade(type);
+    }, { passive: false });
+  });
+
+  window.addEventListener('mouseup', stopAutoUpgrade);
+  window.addEventListener('mouseleave', stopAutoUpgrade);
+  window.addEventListener('touchend', stopAutoUpgrade);
+  window.addEventListener('touchcancel', stopAutoUpgrade);
+}
+
+function updateShopUI() {
+  for (const key in upgrades) {
+    const up = upgrades[key];
+    const cost = Math.floor(up.baseCost * Math.pow(up.costMult, up.level - 1));
+    const btn = document.getElementById(`btn-${key}`);
+    const costElem = document.getElementById(`cost-${key}`);
+    const lvlElem = document.getElementById(`lvl-${key}`);
+
+    if (up.level >= up.maxLevel) {
+      lvlElem.innerText = `Lv.MAX`;
+      costElem.innerText = `최대 강화`;
+      btn.disabled = true;
+    } else {
+      costElem.innerText = `${formatNum(cost)} G`;
+      btn.disabled = gold < cost;
+
+      if (key === 'damage') lvlElem.innerText = `Lv.${up.level} (데미지 ${(cannon.damage * perks.acidMultiplier).toFixed(1)})`;
+      else if (key === 'multi') lvlElem.innerText = `Lv.${up.level} (${cannon.multishot}발)`;
+      else lvlElem.innerText = `Lv.${up.level}`;
+    }
+  }
+}
+
+function startGame() {
+  stopAutoUpgrade();
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+
+  score = 0; gold = 0; waveCount = 0; bossCount = 0; currentThemeIdx = 0;
+  brickSpeed = 0.35;
+  perkSlowBonus = 1.0;
+  perkTimer = 0;
+  bossTimer = 0;
+  laserTimer = 0;
+  frameCounter = 0;
+
+  skillCooldown = 0;
+  timeStopTimer = 0;
+  screenShakeTimer = 0;
+  shockwaves = [];
+
+  synergies = { absoluteZero: false, plasmaExplosion: false, midasTouch: false };
+
+  cannon.damage = 1.0; cannon.fireInterval = 12;
+  cannon.bulletSpeed = 7.5; cannon.multishot = 1;
+
+  perks = {
+    iceLevel: 0, laserLevel: 0, critRate: 0, goldMultiplier: 1.0, splashRate: 0,
+    pierceCount: 0, bounceBoostRate: 0, giantScale: 1.0,
+    shieldCount: 0, executeHpRatio: 0,
+    chainChance: 0, acidMultiplier: 1.0, jackpotChance: 0, repelChance: 0
+  };
+
+  ALL_PERKS.forEach(p => p.level = 0);
+  for (const k in upgrades) upgrades[k].level = 1;
+
+  balls = []; bricks = []; particles = []; goldTexts = []; shards = []; activeLasers = [];
+
+  cannon.x = canvas.width / 2;
+  cannon.y = canvas.height - 30;
+
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('perk-screen').classList.add('hidden');
+  document.getElementById('gameover-screen').classList.add('hidden');
+  document.getElementById('pause-btn').innerText = '⏸️';
+
+  updateHUD();
+  updateShopUI();
+  updatePerkDisplay();
+  gameState = 'PLAYING';
+  gameLoop();
+}
+
+function updateHUD() {
+  document.getElementById('hud-score').innerText = formatNum(score);
+  document.getElementById('hud-gold').innerText = `${formatNum(gold)} G`;
+  document.getElementById('hud-best').innerText = formatNum(Math.max(score, highScore));
+  
+  const themeBadge = document.getElementById('theme-badge');
+  const currentTheme = THEMES[currentThemeIdx];
+  themeBadge.innerText = currentTheme.badge;
+  themeBadge.style.borderColor = currentTheme.accent;
+  themeBadge.style.boxShadow = `0 0 10px ${currentTheme.accent}66`;
+
+  const shieldElem = document.getElementById('shield-indicator');
+  if (perks.shieldCount > 0) {
+    shieldElem.classList.remove('hidden');
+    document.getElementById('hud-shield').innerText = perks.shieldCount;
+  } else {
+    shieldElem.classList.add('hidden');
+  }
+
+  const skillPercent = Math.min(100, Math.floor(((MAX_SKILL_COOLDOWN - skillCooldown) / MAX_SKILL_COOLDOWN) * 100));
+  document.getElementById('skill-gauge-bar').style.width = `${skillPercent}%`;
+  const skillTextElem = document.getElementById('skill-text');
+  if (skillCooldown > 0) {
+    skillTextElem.innerText = `${Math.ceil(skillCooldown / 60)}s`;
+    skillTextElem.style.color = '#cbd5e1';
+  } else {
+    skillTextElem.innerText = 'READY';
+    skillTextElem.style.color = '#ffe600';
+  }
+
+  const timerPercent = Math.min(100, (perkTimer / PERK_INTERVAL) * 100);
+  document.getElementById('perk-timer-bar').style.width = `${timerPercent}%`;
+}
+
+function createParticles(x, y, color, count = 5) {
+  if (particles.length > 80) return;
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      dx: (Math.random() - 0.5) * 5,
+      dy: (Math.random() - 0.5) * 5,
+      radius: Math.random() * 2.5 + 1,
+      color: color,
+      life: 14
+    });
+  }
+}
+
+function createBrickShards(b) {
+  if (shards.length > 50) return;
+  const rows = 2, cols = 2;
+  const sw = b.width / cols, sh = b.height / rows;
+  const currentAccent = THEMES[currentThemeIdx].accent;
+  let neonColor = b.isMidasGold ? '#ffe600' : (b.freezeTimer > 0 ? '#38bdf8' : (b.type === 'BOSS' ? '#ff0055' : (b.type === 'TNT' ? '#ff2a6d' : (b.type === 'BLACKHOLE' ? '#c084fc' : (b.type === 'ARMORED' ? '#94a3b8' : (b.type === 'MOVING' ? '#f59e0b' : (b.type === 'HARD' ? '#ffe600' : currentAccent)))))));
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const sx = b.x + c * sw;
+      const sy = b.y + r * sh;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 3 + 1.5;
+
+      shards.push({
+        x: sx, y: sy,
+        w: sw * 0.8, h: sh * 0.8,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed - 1,
+        gravity: 0.2, rot: Math.random() * Math.PI,
+        vRot: 0.1, color: neonColor,
+        life: 16, maxLife: 16
+      });
+    }
+  }
+}
+
+function spawnGoldText(x, y, amount) {
+  if (goldTexts.length > 25) return;
+  const displayText = typeof amount === 'number' ? `+${formatNum(amount)}G` : amount;
+  goldTexts.push({
+    x: x, y: y,
+    text: displayText,
+    alpha: 1.0, dy: -1.2
+  });
+}
+
+function triggerExplosion(x, y) {
+  createParticles(x, y, '#ff2a6d', 25);
+  bricks.forEach(b => {
+    if (b.alive && Math.hypot(b.x + b.width/2 - x, b.y + b.height/2 - y) < 150) {
+      b.hp -= (cannon.damage * 3.5);
+      createParticles(b.x + b.width/2, b.y + b.height/2, '#ff2a6d', 6);
+      if (b.hp <= 0) hitBrick(b);
+    }
+  });
+}
+
+function hitBrick(b) {
+  b.alive = false;
+
+  let earnedGold = 0;
+  if (b.type === 'BOSS') {
+    score += 500 * b.bossLvl;
+    earnedGold = Math.floor(b.maxHp * 1.8 * perks.goldMultiplier);
+    spawnGoldText(b.x + b.width/2, b.y + b.height/2, `👑 +${formatNum(earnedGold)}G`);
+    triggerExplosion(b.x + b.width/2, b.y + b.height/2);
+  } else {
+    score += 15;
+    const baseEarned = Math.max(5, Math.floor(b.maxHp * 2.2));
+    earnedGold = Math.floor(baseEarned * perks.goldMultiplier);
+    spawnGoldText(b.x + b.width/2, b.y + b.height/2, earnedGold);
+  }
+
+  gold += earnedGold;
+
+  brickSpeed = 0.35 + Math.floor(score / 600) * 0.04;
+  updateHUD();
+  updateShopUI();
+
+  createBrickShards(b);
+  createParticles(b.x + b.width/2, b.y + b.height/2, b.isMidasGold ? '#ffe600' : (b.freezeTimer > 0 ? '#38bdf8' : (b.type === 'BOSS' ? '#ff0055' : (b.type === 'TNT' ? '#ff2a6d' : (b.type === 'BLACKHOLE' ? '#c084fc' : (b.type === 'ARMORED' ? '#94a3b8' : (b.type === 'MOVING' ? '#f59e0b' : THEMES[currentThemeIdx].accent)))))), 8);
+
+  if (b.type === 'TNT') {
+    triggerExplosion(b.x + b.width/2, b.y + b.height/2);
+  }
+}
+
+function gameOver() {
+  gameState = 'GAMEOVER';
+  stopAutoUpgrade();
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem('endless_brick_break_best', highScore);
+  }
+  document.getElementById('final-score-text').innerText = `최종 점수: ${formatNum(score)} (최고 점수: ${formatNum(highScore)})`;
+  document.getElementById('gameover-screen').classList.remove('hidden');
+}
+
+function update() {
+  if (gameState !== 'PLAYING') return;
+
+  updateBackground();
+
+  if (skillCooldown > 0) skillCooldown--;
+  if (timeStopTimer > 0) timeStopTimer--;
+  if (screenShakeTimer > 0) screenShakeTimer--;
+
+  perkTimer++;
+  if (perkTimer >= PERK_INTERVAL) {
+    triggerPerkSelection();
+    return;
+  }
+
+  bossTimer++;
+  if (bossTimer >= BOSS_INTERVAL) {
+    spawnBoss();
+    bossTimer = 0;
+  }
+
+  if (perks.laserLevel > 0) {
+    laserTimer++;
+    if (laserTimer >= 120) {
+      fireLaserBeam();
+      laserTimer = 0;
+    }
+  }
+
+  updateCannonAngle();
+
+  frameCounter++;
+  const effectiveFireInterval = timeStopTimer > 0 ? Math.max(1, cannon.fireInterval / 3) : cannon.fireInterval;
+  if (frameCounter >= effectiveFireInterval) {
+    fireCannon();
+    frameCounter = 0;
+  }
+
+  const padding = 6;
+  const availableWidth = canvas.width - 32;
+  const cols = 12;
+  const brickWidth = (availableWidth - (cols - 1) * padding) / cols;
+  const brickHeight = brickWidth;
+  const marginTop = 45;
+
+  let topBrickY = Infinity;
+  for (let br of bricks) {
+    if (br.alive && br.y < topBrickY) {
+      topBrickY = br.y;
+    }
+  }
+
+  if ((bricks.length === 0 || topBrickY >= marginTop + brickHeight + padding) && bossTimer < BOSS_INTERVAL - 180) {
+    spawnRow();
+  }
+
+  const dangerY = cannon.y - 40;
+
+  bricks.forEach(br => {
+    if (br.alive && br.type === 'BLACKHOLE') {
+      const bhX = br.x + br.width / 2;
+      const bhY = br.y + br.height / 2;
+      const pullRadius = 180;
+
+      balls.forEach(b => {
+        const dx = bhX - b.x;
+        const dy = bhY - b.y;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < pullRadius * pullRadius && distSq > 100) {
+          const dist = Math.sqrt(distSq);
+          const pullForce = 0.55;
+          b.dx += (dx / dist) * pullForce;
+          b.dy += (dy / dist) * pullForce;
+
+          const curSpeed = Math.hypot(b.dx, b.dy);
+          const maxAllowed = cannon.bulletSpeed * 1.6;
+          if (curSpeed > maxAllowed) {
+            b.dx = (b.dx / curSpeed) * maxAllowed;
+            b.dy = (b.dy / curSpeed) * maxAllowed;
+          }
+        }
+      });
+    }
+  });
+
+  for (let i = bricks.length - 1; i >= 0; i--) {
+    let br = bricks[i];
+    if (!br.alive) {
+      bricks.splice(i, 1);
+      continue;
+    }
+
+    let speedMult = 1.0;
+    if (br.freezeTimer > 0) {
+      br.freezeTimer--;
+      speedMult = 0.2;
+    }
+
+    if (br.type === 'MOVING') {
+      br.x += br.moveDir * br.moveSpeed * speedMult;
+      if (br.x <= 16) {
+        br.x = 16;
+        br.moveDir = 1;
+      } else if (br.x + br.width >= canvas.width - 16) {
+        br.x = canvas.width - 16 - br.width;
+        br.moveDir = -1;
+      }
+    }
+
+    if (timeStopTimer === 0) {
+      br.y += brickSpeed * perkSlowBonus * speedMult;
+    }
+
+    if (br.y + br.height >= dangerY) {
+      if (perks.shieldCount > 0) {
+        perks.shieldCount--;
+        triggerExplosion(canvas.width / 2, dangerY - 50);
+        bricks.forEach(b => { if (b.y + b.height >= dangerY - 80) b.alive = false; });
+        updateHUD();
+        break;
+      } else {
+        gameOver();
+        return;
+      }
+    }
+  }
+
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    let sw = shockwaves[i];
+    sw.radius += sw.speed;
+    if (sw.radius >= sw.maxRadius) shockwaves.splice(i, 1);
+  }
+
+  for (let i = shards.length - 1; i >= 0; i--) {
+    let s = shards[i];
+    s.x += s.dx; s.y += s.dy; s.dy += s.gravity; s.rot += s.vRot; s.life--;
+    if (s.life <= 0) shards.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i]; p.x += p.dx; p.y += p.dy; p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = goldTexts.length - 1; i >= 0; i--) {
+    let gt = goldTexts[i];
+    gt.y += gt.dy; gt.alpha -= 0.025;
+    if (gt.alpha <= 0) goldTexts.splice(i, 1);
+  }
+
+  for (let i = balls.length - 1; i >= 0; i--) {
+    let b = balls[i];
+    b.x += b.dx;
+    b.y += b.dy;
+    b.life--;
+
+    let bounced = false;
+    if (b.x - b.radius < 0) { b.x = b.radius; b.dx *= -1; bounced = true; }
+    if (b.x + b.radius > canvas.width) { b.x = canvas.width - b.radius; b.dx *= -1; bounced = true; }
+    if (b.y - b.radius < 0) { b.y = b.radius; b.dy *= -1; bounced = true; }
+
+    if (bounced && perks.bounceBoostRate > 0) {
+      b.damage *= (1 + perks.bounceBoostRate);
+    }
+
+    if (b.y > canvas.height + 20 || b.life <= 0) {
+      balls.splice(i, 1);
+      continue;
+    }
+
+    for (let br of bricks) {
+      if (!br.alive) continue;
+
+      if (Math.abs((br.y + br.height * 0.5) - b.y) > br.height + b.radius + 10) continue;
+      if (Math.abs((br.x + br.width * 0.5) - b.x) > br.width + b.radius + 10) continue;
+
+      if (b.x + b.radius > br.x && b.x - b.radius < br.x + br.width &&
+          b.y + b.radius > br.y && b.y - b.radius < br.y + br.height) {
+
+        if (b.pierce > 0) {
+          b.pierce--;
+        } else {
+          let overlapLeft = (b.x + b.radius) - br.x;
+          let overlapRight = (br.x + br.width) - (b.x - b.radius);
+          let overlapTop = (b.y + b.radius) - br.y;
+          let overlapBottom = (br.y + br.height) - (b.y - b.radius);
+          let minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+
+          if (minOverlap === overlapLeft || minOverlap === overlapRight) b.dx *= -1;
+          else b.dy *= -1;
+        }
+
+        if (b.isIce) {
+          br.freezeTimer = 42;
+          createParticles(b.x, b.y, '#38bdf8', 6);
+        }
+
+        let hitDmg = b.damage;
+
+        if (br.type === 'ARMORED' && b.dy < 0) {
+          hitDmg *= 0.5;
+        }
+
+        /* 🎰 [궁극 진화 3] 마이더스의 손 파트 적용 */
+        if (perks.jackpotChance > 0 && Math.random() < perks.jackpotChance) {
+          hitDmg *= 5;
+          let bonusGold = 80;
+
+          if (synergies.midasTouch) {
+            br.isMidasGold = true;
+            bonusGold = Math.floor(bonusGold * 3 + br.maxHp * 2.5);
+            spawnGoldText(br.x + br.width/2, br.y + br.height/2, `👑 MIDAS +${formatNum(bonusGold)}G!`);
+          } else {
+            spawnGoldText(br.x + br.width/2, br.y + br.height/2, `🎰 JACKPOT +${formatNum(bonusGold)}G!`);
+          }
+          gold += bonusGold;
+        }
+
+        br.hp -= hitDmg;
+
+        /* ⚡ [궁극 진화 2] 플라즈마 폭발 파트 적용 */
+        if (perks.chainChance > 0 && Math.random() < perks.chainChance) {
+          let targets = bricks.filter(ob => ob !== br && ob.alive && Math.abs(ob.y - br.y) < 80 && Math.abs(ob.x - br.x) < 80).slice(0, 3);
+          targets.forEach(tb => {
+            tb.hp -= Math.ceil(hitDmg * 0.6);
+            if (b.isIce) tb.freezeTimer = 42;
+            
+            if (synergies.plasmaExplosion) {
+              triggerExplosion(tb.x + tb.width / 2, tb.y + tb.height / 2);
+              spawnGoldText(tb.x + tb.width / 2, tb.y + tb.height / 2, '⚡PLASMA!');
+            }
+
+            if (tb.hp <= 0) hitBrick(tb);
+          });
+        }
+
+        if (perks.executeHpRatio > 0 && (br.hp / br.maxHp) <= perks.executeHpRatio) {
+          br.hp = 0;
+        }
+
+        if (perks.splashRate > 0) {
+          bricks.forEach(otherBr => {
+            if (otherBr !== br && otherBr.alive && Math.hypot(otherBr.x - b.x, otherBr.y - b.y) < 55) {
+              otherBr.hp -= Math.ceil(hitDmg * perks.splashRate);
+              if (b.isIce) otherBr.freezeTimer = 42;
+              if (otherBr.hp <= 0) hitBrick(otherBr);
+            }
+          });
+        }
+
+        if (br.hp <= 0) hitBrick(br);
+        break;
+      }
+    }
+  }
+
+  updateHUD();
+}
+
+function render() {
+  ctx.save();
+  if (screenShakeTimer > 0) {
+    const rx = (Math.random() - 0.5) * 12;
+    const ry = (Math.random() - 0.5) * 12;
+    ctx.translate(rx, ry);
+  }
+
+  drawBackground();
+
+  if (timeStopTimer > 0) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+
+  shockwaves.forEach(sw => {
+    ctx.save();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 20;
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  const currentAccent = THEMES[currentThemeIdx].accent;
+  const dangerY = cannon.y - 40;
+
+  if (perks.shieldCount > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, dangerY);
+    ctx.lineTo(canvas.width, dangerY);
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.strokeStyle = '#ff2a6d';
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(0, dangerY);
+    ctx.lineTo(canvas.width, dangerY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let i = activeLasers.length - 1; i >= 0; i--) {
+    const l = activeLasers[i];
+    const alpha = l.life / l.maxLife;
+
+    ctx.save();
+    ctx.strokeStyle = l.isIce ? '#00f0ff' : '#ff0055';
+    ctx.shadowColor = l.isIce ? '#00f0ff' : '#ff0055';
+    ctx.shadowBlur = 20;
+    ctx.lineWidth = l.width;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(l.x1, l.y1);
+    ctx.lineTo(l.x2, l.y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = l.width * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(l.x1, l.y1);
+    ctx.lineTo(l.x2, l.y2);
+    ctx.stroke();
+    ctx.restore();
+
+    l.life--;
+    if (l.life <= 0) activeLasers.splice(i, 1);
+  }
+
+  bricks.forEach(b => {
+    if (!b.alive) return;
+
+    let neonColor, bgFill;
+
+    if (b.isMidasGold) {
+      neonColor = '#ffe600';
+      bgFill = 'rgba(255, 230, 0, 0.45)';
+    } else if (b.freezeTimer > 0) {
+      neonColor = '#38bdf8';
+      bgFill = 'rgba(56, 189, 248, 0.35)';
+    } else if (b.type === 'BOSS') {
+      neonColor = '#ff0055';
+      bgFill = 'rgba(255, 0, 85, 0.25)';
+    } else if (b.type === 'TNT') {
+      neonColor = '#ff2a6d'; bgFill = 'rgba(255, 42, 109, 0.18)';
+    } else if (b.type === 'BLACKHOLE') {
+      neonColor = '#c084fc'; bgFill = 'rgba(192, 132, 252, 0.22)';
+    } else if (b.type === 'ARMORED') {
+      neonColor = '#94a3b8'; bgFill = 'rgba(148, 163, 184, 0.25)';
+    } else if (b.type === 'MOVING') {
+      neonColor = '#f59e0b'; bgFill = 'rgba(245, 158, 11, 0.20)';
+    } else if (b.type === 'HARD') {
+      neonColor = '#ffe600'; bgFill = 'rgba(255, 230, 0, 0.12)';
+    } else {
+      neonColor = currentAccent; bgFill = `${currentAccent}22`;
+    }
+
+    ctx.save();
+    ctx.strokeStyle = neonColor;
+    ctx.lineWidth = (b.isMidasGold || b.freezeTimer > 0 || b.type === 'BOSS' || b.type === 'BLACKHOLE') ? 2.8 : 1.8;
+    ctx.fillStyle = bgFill;
+    if (b.isMidasGold || b.freezeTimer > 0 || b.type === 'BOSS' || b.type === 'BLACKHOLE') {
+      ctx.shadowColor = neonColor;
+      ctx.shadowBlur = 14;
+    }
+
+    const borderRadius = Math.min(6, Math.floor(b.width * 0.18));
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.width, b.height, borderRadius);
+    ctx.fill();
+    ctx.stroke();
+
+    if (b.type === 'BLACKHOLE') {
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(b.x + b.width / 2, b.y + b.height / 2, b.width * 1.1, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const fontSize = Math.max(9, Math.floor(b.width * (b.type === 'BOSS' ? 0.20 : 0.35)));
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.textAlign = 'center';
+    
+    let textToShow = formatNum(b.hp);
+    if (b.isMidasGold) textToShow = `👑 ${formatNum(b.hp)}`;
+    else if (b.freezeTimer > 0) textToShow = `❄️ ${formatNum(b.hp)}`;
+    else if (b.type === 'BOSS') textToShow = `👑 BOSS Lv.${b.bossLvl} (${formatNum(b.hp)})`;
+    else if (b.type === 'TNT') textToShow = `💥 ${formatNum(b.hp)}`;
+    else if (b.type === 'BLACKHOLE') textToShow = `🌀 ${formatNum(b.hp)}`;
+    else if (b.type === 'ARMORED') textToShow = `🛡️ ${formatNum(b.hp)}`;
+    else if (b.type === 'MOVING') textToShow = `🚚 ${formatNum(b.hp)}`;
+
+    ctx.fillText(textToShow, b.x + b.width / 2, b.y + b.height / 2 + (fontSize * 0.35));
+  });
+
+  shards.forEach(s => {
+    ctx.save();
+    ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
+    ctx.rotate(s.rot);
+    ctx.globalAlpha = s.life / s.maxLife;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
+    ctx.restore();
+  });
+
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  goldTexts.forEach(gt => {
+    ctx.fillStyle = gt.text.includes('MIDAS') ? '#ffe600' : (gt.text.includes('BOSS') ? `rgba(255, 0, 85, ${gt.alpha})` : `rgba(255, 230, 0, ${gt.alpha})`);
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(gt.text, gt.x, gt.y);
+  });
+
+  balls.forEach(b => {
+    ctx.fillStyle = b.isIce ? '#38bdf8' : (b.pierce > 0 ? '#a855f7' : (b.isCrit ? '#ff2a6d' : currentAccent));
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = '#0f172a'; ctx.strokeStyle = currentAccent; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cannon.x, cannon.y, cannon.baseRadius, Math.PI, 0, false); ctx.fill(); ctx.stroke();
+
+  ctx.save();
+  ctx.translate(cannon.x, cannon.y);
+  ctx.rotate(cannon.angle);
+  ctx.fillStyle = '#0284c7'; ctx.strokeStyle = currentAccent; ctx.lineWidth = 2;
+  ctx.fillRect(0, -cannon.barrelWidth / 2, cannon.barrelLength, cannon.barrelWidth);
+  ctx.strokeRect(0, -cannon.barrelWidth / 2, cannon.barrelLength, cannon.barrelWidth);
+  ctx.fillStyle = '#ffe600';
+  ctx.fillRect(cannon.barrelLength - 6, -cannon.barrelWidth / 2 - 2, 6, cannon.barrelWidth + 4);
+  ctx.restore();
+
+  ctx.fillStyle = currentAccent; ctx.beginPath(); ctx.arc(cannon.x, cannon.y, 9, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save();
+  ctx.strokeStyle = `${currentAccent}44`; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cannon.x, cannon.y);
+  ctx.lineTo(cannon.x + Math.cos(cannon.angle) * 350, cannon.y + Math.sin(cannon.angle) * 350);
+  ctx.stroke(); ctx.restore();
+
+  if (bossTimer >= BOSS_INTERVAL - 180) {
+    const timeLeft = Math.ceil((BOSS_INTERVAL - bossTimer) / 60);
+    ctx.save();
+    const flashAlpha = (Math.floor(frameCounter / 10) % 2 === 0) ? 1.0 : 0.35;
+    
+    ctx.fillStyle = `rgba(255, 42, 109, ${flashAlpha})`;
+    ctx.font = 'bold 2rem Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#ff0055';
+    ctx.shadowBlur = 20;
+    ctx.fillText(`⚠️ WARNING! BOSS Lv.${bossCount + 1} APPROACHING (${timeLeft}s) ⚠️`, canvas.width / 2, canvas.height / 2 - 40);
+
+    ctx.strokeStyle = `rgba(255, 0, 85, ${flashAlpha * 0.7})`;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function gameLoop() {
+  update();
+  render();
+  if (gameState === 'PLAYING') {
+    animFrameId = requestAnimationFrame(gameLoop);
+  }
+}
+
+initShopEvents();
+document.getElementById('hud-best').innerText = formatNum(highScore);
+</script>
+</body>
+</html>

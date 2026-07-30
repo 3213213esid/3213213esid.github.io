@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 게임 포트폴리오</title>
+    <style>
+        /* --- 디자인(CSS) 영역 --- */
+        body { 
+            font-family: '맑은 고딕', 'Malgun Gothic', sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #121212; /* 어두운 배경색 */
+            color: #ffffff; /* 기본 글자색 */
+            line-height: 1.6;
+        }
+        
+        /* 상단 메뉴바 */
+        header { 
+            background-color: #1e1e1e; 
+            padding: 20px; 
+            text-align: center; 
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        header h1 { margin: 0; color: #00ffcc; font-size: 24px; }
+        nav { margin-top: 15px; }
+        nav a { 
+            color: #ffffff; 
+            text-decoration: none; 
+            margin: 0 15px; 
+            font-weight: bold; 
+            transition: color 0.3s; 
+        }
+        nav a:hover { color: #00ffcc; } /* 마우스 올렸을 때 색상 변화 */
+
+        /* 각 섹션 공통 스타일 */
+        section { 
+            padding: 80px 20px; 
+            max-width: 800px; 
+            margin: 0 auto; 
+            border-bottom: 1px solid #333; 
+        }
+        section h2 { color: #00ffcc; margin-bottom: 20px; font-size: 28px; }
+
+        /* 첫 화면 (인사말) */
+        .hero { text-align: center; padding: 120px 20px; border-bottom: none; }
+        .hero h2 { font-size: 2.5em; margin-bottom: 10px; color: #ffffff; }
+        .hero p { font-size: 1.2em; color: #aaaaaa; }
+
+        /* 게임 소개 카드 */
+        .game-card { 
+            background-color: #1e1e1e; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            margin-top: 30px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .game-card img { 
+            width: 100%; 
+            height: auto; 
+            display: block; 
+            background-color: #333; 
+        }
+        .game-info { padding: 30px; }
+        .game-info h3 { margin-top: 0; font-size: 24px; }
+        
+        /* 버튼 스타일 */
+        .btn { 
+            display: inline-block; 
+            padding: 12px 24px; 
+            background-color: #00ffcc; 
+            color: #121212; 
+            text-decoration: none; 
+            font-weight: bold; 
+            border-radius: 8px; 
+            margin-top: 20px; 
+            transition: background-color 0.3s;
+        }
+        .btn:hover { background-color: #00ccaa; }
+
+        /* 연락처 영역 링크 색상 */
+        .contact-link { color: #00ffcc; text-decoration: none; }
+        .contact-link:hover { text-decoration: underline; }
+
+        /* 하단 바 */
+        footer { 
+            text-align: center; 
+            padding: 30px; 
+            background-color: #0a0a0a; 
+            color: #777; 
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 메뉴바 영역 -->
+    <header>
+        <h1>포트폴리오</h1>
+        <nav>
+            <a href="#about">자기소개</a>
+            <a href="#game">나의 게임</a>
+            <a href="#contact">연락처</a>
+        </nav>
+    </header>
+
+    <!-- 첫 화면 인사말 영역 -->
+    <section class="hero">
+        <h2>온양고등학교 바이브 코딩 게임</h2>
+        <p>상상을 현실로 만드는 재미있는 게임을 개발하고 있습니다.</p>
+    </section>
+
+    <!-- 자기소개 영역 -->
+    <section id="about">
+        <h2>🧑‍💻 자기소개</h2>
+        <p>저는 온양고에 재학중인 엄기혁입니다</p>
+        <p><strong>사용 가능한 툴:</strong> html, css, js 바이브 코딩</p>
+    </section>
+
+    <!-- 게임 소개 영역 -->
+    <section id="game">
+        <h2>🕹️ 나의 게임</h2>
+        <div class="game-card">
+            <!-- 팁: 실제 게임 스크린샷 이미지 파일 이름을 아래 src=" " 안에 넣어주세요 -->
+            <img src="https://via.placeholder.com/800x450/333333/00ffcc?text=Game+Screenshot+Here" alt="게임 스크린샷">
+            <div class="game-info">
+                <h3>Endless BrickBreak</h3>
+                <p><strong>장르:</strong> 액션 / RPG / 퍼즐</p>
+                <p>이 게임은 어떤 게임인지, 어떤 재미 요소가 있는지 설명해 주세요. 플레이어가 게임 속에서 어떤 경험을 할 수 있는지 적어주시면 좋습니다.</p>
+                
+                <!-- 게임 플레이 또는 다운로드 링크를 아래 href=" " 안에 넣어주세요 -->
+                <a href="#" class="btn" target="_blank">게임 다운로드 / 플레이하기</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 연락처 영역 -->
+    <section id="contact">
+        <h2>📫 연락처</h2>
+        <p>저와 소통하고 싶으시거나 게임에 대한 피드백이 있다면 언제든 연락해 주세요!</p>
+        <ul>
+            <li><strong>이메일:</strong> 26ongo10314@g.cnees.kr</li>
+            <li><strong>깃허브 / SNS:</strong> <a href="#" class="contact-link" target="_blank">링크 주소를 입력하세요</a></li>
+        </ul>
+    </section>
+
+    <!-- 하단 영역 -->
+    <footer>
+        <p>© 2026 [본인 이름]. 모든 권리 보유.</p>
+    </footer>
+
+</body>
+</html>

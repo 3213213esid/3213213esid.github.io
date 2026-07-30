@@ -1,0 +1,12 @@
+/* 기본 스크롤바 숨기기 */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* 박스 모델 시각화용 커스텀 스타일 */
+.box-margin { background-color: rgba(249, 115, 22, 0.2); border: 2px dashed #f97316; }
+.box-border { background-color: rgba(234, 179, 8, 0.2); border: 2px solid #eab308; }
+.box-padding { background-color: rgba(34, 197, 94, 0.2); border: 2px dashed #22c55e; }
+.box-content { background-color: rgba(59, 130, 246, 0.3); border: 2px solid #3b82f6; }
+
+/* 플렉스박스 부드러운 이동 효과 */
+#flex-playground { transition: all 0.3s ease; }

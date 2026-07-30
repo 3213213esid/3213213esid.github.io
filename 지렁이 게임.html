@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>네온 지렁이 게임 (Neon Snake)</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #0a0a0a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding-top: 30px;
+            min-height: 100vh;
+        }
+        
+        /* --- 메인 메뉴 스타일 --- */
+        #mainMenu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(10, 10, 10, 0.9);
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 20px #007bff, inset 0 0 20px #007bff;
+            border-radius: 15px;
+            padding: 40px;
+            width: 520px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        #mainMenu h1 {
+            font-size: 50px;
+            color: #39ff14;
+            text-shadow: 0 0 10px #39ff14, 0 0 20px #39ff14;
+            margin: 0 0 10px 0;
+            letter-spacing: 3px;
+        }
+        
+        #mainMenu p {
+            color: #ff007f;
+            text-shadow: 0 0 5px #ff007f;
+            margin-bottom: 30px;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            width: 100%;
+        }
+
+        .level-btn {
+            background: transparent;
+            color: #00ffff;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 15px 0;
+            border: 2px solid #00ffff;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 0 10px #007bff, inset 0 0 5px #007bff;
+            text-shadow: 0 0 5px #00ffff;
+            transition: all 0.2s ease;
+        }
+
+        .level-btn:hover {
+            background-color: #00ffff;
+            color: #000;
+            box-shadow: 0 0 20px #00ffff, inset 0 0 10px #00ffff;
+            text-shadow: none;
+            transform: scale(1.05);
+        }
+
+        /* --- 게임 화면 스타일 --- */
+        #gameContainer {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        
+        #headerInfo {
+            display: flex;
+            justify-content: space-between;
+            width: 600px;
+            margin-bottom: 10px;
+            align-items: flex-end;
+        }
+
+        #scoreBoard {
+            font-size: 28px;
+            font-weight: bold;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff, 0 0 10px #00ffff;
+        }
+
+        #levelDisplay {
+            font-size: 20px;
+            color: #b026ff;
+            text-shadow: 0 0 5px #b026ff, 0 0 10px #b026ff;
+            font-weight: bold;
+        }
+        
+        canvas {
+            background-color: #000; 
+            border: 4px solid #001f3f;
+            box-shadow: 0 0 20px #007bff, 0 0 35px #007bff, inset 0 0 10px #007bff;
+            border-radius: 8px;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            color: #ff007f;
+            font-size: 16px;
+            font-weight: 500;
+            text-align: center;
+            line-height: 1.6;
+            text-shadow: 0 0 5px #ff007f;
+        }
+
+        .controls-highlight {
+            color: #39ff14;
+            text-shadow: 0 0 5px #39ff14;
+        }
+
+        /* --- 게임 오버 & 클리어 모달 --- */
+        .modal {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(10, 10, 10, 0.95);
+            border-radius: 15px;
+            padding: 40px 50px;
+            text-align: center;
+            z-index: 10;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #gameOverModal {
+            border: 2px solid #ff007f;
+            box-shadow: 0 0 20px #ff007f, inset 0 0 15px #ff007f;
+        }
+
+        #gameClearModal {
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 20px #ffd700, inset 0 0 15px #ffd700;
+        }
+
+        .modal h1 {
+            margin: 0 0 10px 0;
+            font-size: 40px;
+            letter-spacing: 2px;
+        }
+
+        #gameOverModal h1 {
+            color: #ff007f;
+            text-shadow: 0 0 10px #ff007f, 0 0 20px #ff007f;
+        }
+
+        #gameClearModal h1 {
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700;
+        }
+
+        .modal p {
+            font-size: 22px;
+            margin: 0 0 25px 0;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .modal-buttons button {
+            background: transparent;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-restart {
+            color: #ff007f;
+            border: 2px solid #ff007f;
+            box-shadow: 0 0 10px #ff007f, inset 0 0 5px #ff007f;
+            text-shadow: 0 0 5px #ff007f;
+        }
+        .btn-restart:hover {
+            background-color: #ff007f;
+            color: #000;
+            box-shadow: 0 0 20px #ff007f;
+            text-shadow: none;
+        }
+
+        .btn-menu {
+            color: #00ffff;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 10px #00ffff, inset 0 0 5px #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+        .btn-menu:hover {
+            background-color: #00ffff;
+            color: #000;
+            box-shadow: 0 0 20px #00ffff;
+            text-shadow: none;
+        }
+
+        .btn-next {
+            color: #39ff14;
+            border: 2px solid #39ff14;
+            box-shadow: 0 0 10px #39ff14, inset 0 0 5px #39ff14;
+            text-shadow: 0 0 5px #39ff14;
+        }
+        .btn-next:hover {
+            background-color: #39ff14;
+            color: #000;
+            box-shadow: 0 0 20px #39ff14;
+            text-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 메인 메뉴 -->
+    <div id="mainMenu">
+        <h1>NEON SNAKE</h1>
+        <p>단계를 선택하여 게임을 시작하세요! (목표: 150점)</p>
+        <div class="level-grid" id="levelGrid">
+            <!-- 버튼 자동 생성 -->
+        </div>
+    </div>
+
+    <!-- 게임 컨테이너 -->
+    <div id="gameContainer">
+        <div id="headerInfo">
+            <div id="scoreBoard">점수: <span id="score">0</span> / 150</div>
+            <div id="levelDisplay">Stage 1 - <span id="levelName"></span></div>
+        </div>
+        
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+        
+        <div class="instructions">
+            [이동] <span class="controls-highlight">W A S D</span> &nbsp;&nbsp;|&nbsp;&nbsp; 
+            [일시정지] <span class="controls-highlight">F</span><br>
+            [재시작] <span class="controls-highlight">R</span> &nbsp;&nbsp;|&nbsp;&nbsp; 
+            [메인 메뉴로] <span class="controls-highlight">M</span>
+        </div>
+
+        <!-- 게임 오버 모달 -->
+        <div id="gameOverModal" class="modal">
+            <h1>GAME OVER</h1>
+            <p>최종 점수: <span id="finalScore">0</span></p>
+            <div class="modal-buttons">
+                <button class="btn-restart" onclick="restartLevel()">다시 시작 (R)</button>
+                <button class="btn-menu" onclick="goToMainMenu()">메인 메뉴 (M)</button>
+            </div>
+        </div>
+
+        <!-- 게임 클리어 모달 -->
+        <div id="gameClearModal" class="modal">
+            <h1>STAGE CLEAR!</h1>
+            <p id="clearMessage">목표 점수 150점 달성!</p>
+            <div class="modal-buttons">
+                <button class="btn-next" id="btnNextLevel" onclick="nextLevel()">다음 단계 (N)</button>
+                <button class="btn-menu" onclick="goToMainMenu()">메인 메뉴 (M)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const levelDisplayElement = document.getElementById('levelDisplay');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const gameClearModal = document.getElementById('gameClearModal');
+        const finalScoreElement = document.getElementById('finalScore');
+        const btnNextLevel = document.getElementById('btnNextLevel');
+        const clearMessage = document.getElementById('clearMessage');
+        
+        const mainMenu = document.getElementById('mainMenu');
+        const gameContainer = document.getElementById('gameContainer');
+
+        const gridSize = 20;
+        const TARGET_SCORE = 150; // 목표 점수
+        
+        let snake = [];
+        let food = {};
+        let dx = gridSize;
+        let dy = 0;
+        let score = 0;
+        let gameLoop;
+        let isPaused = false;
+        let isGameOver = false;
+        let isGameClear = false;
+        let moveQueue = [];
+        let obstacles = [];
+        let currentLevel = 1;
+        let gameSpeed = 100;
+
+        const levelGrid = document.getElementById('levelGrid');
+        for (let i = 1; i <= 10; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'level-btn';
+            btn.innerText = `Lv ${i}`;
+            btn.onclick = () => startGame(i);
+            levelGrid.appendChild(btn);
+        }
+
+        function addRect(startX, startY, width, height) {
+            for(let i = startX; i < startX + width; i += gridSize) {
+                for(let j = startY; j < startY + height; j += gridSize) {
+                    obstacles.push({x: i, y: j});
+                }
+            }
+        }
+
+        const levelData = [
+            { name: "튜토리얼 (빈 맵)", speed: 120, setup: () => {} },
+            { name: "테두리 박스", speed: 110, setup: () => { 
+                addRect(0, 100, 600, 20); addRect(0, 580, 600, 20);
+                addRect(0, 100, 20, 500); addRect(580, 100, 20, 500);
+            }},
+            { name: "트윈 타워", speed: 100, setup: () => { 
+                addRect(160, 140, 40, 360); addRect(400, 140, 40, 360);
+            }},
+            { name: "크로스", speed: 90, setup: () => { 
+                addRect(280, 120, 40, 400); addRect(120, 280, 400, 40);
+            }},
+            { name: "아레나 (입구)", speed: 85, setup: () => { 
+                addRect(40, 100, 220, 20); addRect(340, 100, 220, 20); 
+                addRect(40, 520, 220, 20); addRect(340, 520, 220, 20); 
+                addRect(40, 100, 20, 180); addRect(40, 360, 20, 180); 
+                addRect(540, 100, 20, 180); addRect(540, 360, 20, 180); 
+            }},
+            { name: "4개의 블록", speed: 80, setup: () => { 
+                addRect(120, 180, 100, 100); addRect(380, 180, 100, 100);
+                addRect(120, 380, 100, 100); addRect(380, 380, 100, 100);
+            }},
+            { name: "H 게이트", speed: 70, setup: () => { 
+                addRect(140, 120, 40, 200); addRect(140, 400, 40, 160);
+                addRect(420, 120, 40, 200); addRect(420, 400, 40, 160);
+                addRect(180, 300, 240, 40);
+            }},
+            { name: "코너의 압박", speed: 65, setup: () => { 
+                addRect(80, 120, 160, 40); addRect(80, 120, 40, 160); 
+                addRect(360, 120, 160, 40); addRect(480, 120, 40, 160); 
+                addRect(80, 480, 160, 40); addRect(80, 360, 40, 160); 
+                addRect(360, 480, 160, 40); addRect(480, 360, 40, 160); 
+                addRect(280, 280, 40, 40); 
+            }},
+            { name: "지뢰밭", speed: 55, setup: () => { 
+                for(let x=100; x<=500; x+=80) {
+                    for(let y=140; y<=500; y+=80) {
+                        if(x < 160 && y < 160) continue; 
+                        addRect(x, y, 20, 20);
+                    }
+                }
+            }},
+            { name: "라비린스 (최고 난이도)", speed: 45, setup: () => { 
+                addRect(0, 140, 460, 20); addRect(140, 240, 460, 20);
+                addRect(0, 340, 460, 20); addRect(140, 440, 460, 20);
+                addRect(0, 540, 460, 20);
+            }}
+        ];
+
+        function startGame(level) {
+            currentLevel = level;
+            
+            mainMenu.style.display = 'none';
+            gameContainer.style.display = 'flex';
+            gameOverModal.style.display = 'none';
+            gameClearModal.style.display = 'none';
+            
+            const levelInfo = levelData[currentLevel - 1];
+            levelDisplayElement.innerHTML = `Stage ${currentLevel} - <span style="color:#fff; font-size:16px">${levelInfo.name}</span>`;
+            gameSpeed = levelInfo.speed;
+
+            snake = [{x: 60, y: 60}, {x: 40, y: 60}, {x: 20, y: 60}];
+            dx = gridSize;
+            dy = 0;
+            score = 0;
+            scoreElement.innerHTML = score;
+            moveQueue = [];
+            isGameOver = false;
+            isGameClear = false;
+            isPaused = false;
+            
+            obstacles = [];
+            levelInfo.setup(); 
+
+            clearTimeout(gameLoop); 
+            generateFood();
+            main(); 
+        }
+
+        function restartLevel() {
+            startGame(currentLevel); 
+        }
+
+        function nextLevel() {
+            if (currentLevel < 10) {
+                startGame(currentLevel + 1);
+            }
+        }
+
+        function goToMainMenu() {
+            clearTimeout(gameLoop);
+            gameContainer.style.display = 'none';
+            mainMenu.style.display = 'flex';
+        }
+
+        function main() {
+            if (hasGameEnded()) {
+                isGameOver = true;
+                finalScoreElement.innerText = score;
+                gameOverModal.style.display = 'flex';
+                return;
+            }
+            if (isGameClear || isPaused) return;
+
+            gameLoop = setTimeout(function onTick() {
+                if (moveQueue.length > 0) {
+                    const nextMove = moveQueue.shift();
+                    dx = nextMove.dx;
+                    dy = nextMove.dy;
+                }
+                clearCanvas();
+                drawObstacles();
+                drawFood();
+                advanceSnake();
+                
+                if(!isGameClear && !isGameOver) {
+                    drawSnake();
+                    main();
+                }
+            }, gameSpeed);
+        }
+
+        function togglePause() {
+            if (isGameOver || isGameClear) return; 
+            isPaused = !isPaused;
+            if (isPaused) {
+                clearTimeout(gameLoop);
+                drawPauseScreen(); 
+            } else {
+                main(); 
+            }
+        }
+
+        function drawPauseScreen() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.font = "bold 40px 'Segoe UI'";
+            ctx.fillStyle = "#00ffff";
+            ctx.textAlign = "center";
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#00ffff";
+            ctx.fillText("PAUSED", canvas.width / 2, canvas.height / 2);
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = "transparent";
+            ctx.textAlign = "left";
+        }
+
+        function clearCanvas() {
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = 'transparent';
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawObstacles() {
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#b026ff'; 
+            ctx.fillStyle = '#b026ff';
+            obstacles.forEach(obstacle => {
+                ctx.fillRect(obstacle.x, obstacle.y, gridSize, gridSize);
+            });
+        }
+
+        function drawSnake() {
+            snake.forEach((part, index) => {
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#39ff14';
+                ctx.fillStyle = index === 0 ? '#39ff14' : '#32cd32'; 
+                ctx.fillRect(part.x, part.y, gridSize, gridSize);
+            });
+        }
+
+        function drawFood() {
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#ff007f';
+            ctx.fillStyle = '#ff007f';
+            ctx.fillRect(food.x, food.y, gridSize, gridSize);
+        }
+
+        function handleGameClear() {
+            isGameClear = true;
+            clearTimeout(gameLoop);
+            drawSnake(); // 마지막 뱀 위치 그리기
+            
+            if (currentLevel < 10) {
+                clearMessage.innerText = "목표 점수 150점 달성!";
+                btnNextLevel.style.display = "inline-block";
+            } else {
+                clearMessage.innerText = "모든 스테이지를 정복했습니다! (ALL CLEAR)";
+                btnNextLevel.style.display = "none";
+            }
+            
+            gameClearModal.style.display = 'flex';
+        }
+
+        function advanceSnake() {
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+            snake.unshift(head);
+            const didEatFood = snake[0].x === food.x && snake[0].y === food.y;
+            
+            if (didEatFood) {
+                score += 10;
+                scoreElement.innerHTML = score;
+                
+                // --- 클리어 조건 체크 ---
+                if (score >= TARGET_SCORE) {
+                    handleGameClear();
+                    return;
+                }
+                
+                generateFood();
+            } else {
+                snake.pop();
+            }
+        }
+
+        function randomPos(min, max) {
+            return Math.round((Math.random() * (max - min) + min) / gridSize) * gridSize;
+        }
+
+        function generateFood() {
+            food.x = randomPos(0, canvas.width - gridSize);
+            food.y = randomPos(0, canvas.height - gridSize);
+            
+            const onSnake = snake.some(part => part.x === food.x && part.y === food.y);
+            const onObstacle = obstacles.some(obs => obs.x === food.x && obs.y === food.y);
+            
+            if (onSnake || onObstacle) {
+                generateFood();
+            }
+        }
+
+        function changeDirection(key) {
+            const referenceMove = moveQueue.length > 0 ? moveQueue[moveQueue.length - 1] : {dx: dx, dy: dy};
+            let newDx = referenceMove.dx;
+            let newDy = referenceMove.dy;
+
+            const goingUp = referenceMove.dy === -gridSize;
+            const goingDown = referenceMove.dy === gridSize;
+            const goingRight = referenceMove.dx === gridSize;
+            const goingLeft = referenceMove.dx === -gridSize;
+
+            if (key === 'a' && !goingRight) { newDx = -gridSize; newDy = 0; }
+            if (key === 'w' && !goingDown) { newDx = 0; newDy = -gridSize; }
+            if (key === 'd' && !goingLeft) { newDx = gridSize; newDy = 0; }
+            if (key === 's' && !goingUp) { newDx = 0; newDy = gridSize; }
+
+            if ((newDx !== referenceMove.dx || newDy !== referenceMove.dy) && moveQueue.length < 3) {
+                moveQueue.push({dx: newDx, dy: newDy});
+            }
+        }
+
+        function hasGameEnded() {
+            for (let i = 4; i < snake.length; i++) {
+                if (snake[i].x === snake[0].x && snake[i].y === snake[0].y) return true;
+            }
+            const hitLeftWall = snake[0].x < 0;
+            const hitRightWall = snake[0].x >= canvas.width;
+            const hitToptWall = snake[0].y < 0;
+            const hitBottomWall = snake[0].y >= canvas.height;
+            const hitObstacle = obstacles.some(obs => obs.x === snake[0].x && obs.y === snake[0].y);
+
+            return hitLeftWall || hitRightWall || hitToptWall || hitBottomWall || hitObstacle;
+        }
+
+        document.addEventListener("keydown", function(e) {
+            const key = e.key.toLowerCase();
+            
+            if (mainMenu.style.display !== 'none' && mainMenu.style.display !== '') return;
+
+            // 게임 클리어 상태일 때 단축키 지원
+            if (isGameClear) {
+                if (key === 'n' && currentLevel < 10) nextLevel();
+                if (key === 'm') goToMainMenu();
+                return;
+            }
+
+            if (key === 'r') { restartLevel(); return; }
+            if (key === 'm') { goToMainMenu(); return; }
+            if (key === 'f') { togglePause(); return; }
+
+            if (isGameOver || isPaused) return;
+
+            if (['w', 'a', 's', 'd'].includes(key)) {
+                changeDirection(key);
+            }
+        });
+    </script>
+</body>
+</html>

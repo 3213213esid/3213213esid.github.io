@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>웹 개발 왕초보 입문 연구소</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- CSS 파일 연결 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans pb-16">
+
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50 px-6 py-4">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <h1 class="text-xl font-bold text-white">웹 개발 기초 <span class="text-blue-400">3단</span> 연구소</h1>
+        <p class="text-xs text-slate-400 mt-0.5">HTML / CSS / JS 핵심 개념 묶어보기</p>
+      </div>
+
+      <nav class="flex space-x-2 bg-slate-800 p-1.5 rounded-xl w-full md:w-auto">
+        <button onclick="switchTab('html')" id="tab-html" class="flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-bold transition bg-blue-600 text-white">
+          📄 HTML
+        </button>
+        <button onclick="switchTab('css')" id="tab-css" class="flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-bold transition text-slate-400 hover:text-white hover:bg-slate-700">
+          🎨 CSS
+        </button>
+        <button onclick="switchTab('js')" id="tab-js" class="flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-bold transition text-slate-400 hover:text-white hover:bg-slate-700">
+          ⚙️ Javascript
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-6 mt-4">
+
+    <!-- 1. HTML 탭 -->
+    <section id="section-html" class="space-y-6">
+      <div class="bg-slate-800/50 p-6 rounded-2xl border border-slate-700/50">
+        <h2 class="text-xl font-bold text-blue-400 mb-2">📄 HTML: 개념별로 뜯어보기</h2>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <button onclick="loadHtmlConcept('text')" id="btn-html-text" class="html-concept-btn px-4 py-2 rounded-lg font-bold bg-blue-600 text-white border border-blue-500">1. 텍스트와 제목</button>
+          <button onclick="loadHtmlConcept('structure')" id="btn-html-structure" class="html-concept-btn px-4 py-2 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700">2. 구조와 목록</button>
+          <button onclick="loadHtmlConcept('media')" id="btn-html-media" class="html-concept-btn px-4 py-2 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700">3. 링크와 이미지</button>
+          <button onclick="loadHtmlConcept('form')" id="btn-html-form" class="html-concept-btn px-4 py-2 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700">4. 입력 폼(Form)</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-semibold text-slate-400 mb-2">코드 에디터</h3>
+          <textarea id="html-code" oninput="updateHtmlPreview()" class="w-full h-[350px] bg-slate-900 text-blue-300 font-mono text-sm p-4 rounded-xl border border-slate-800 focus:outline-none focus:border-blue-500 leading-relaxed" spellcheck="false"></textarea>
+        </div>
+        <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col">
+          <h3 class="text-sm font-semibold text-slate-400 mb-2">브라우저 실제 출력 화면</h3>
+          <div id="html-preview" class="flex-1 bg-white text-slate-900 p-6 rounded-xl border border-slate-800 font-sans overflow-y-auto max-h-[350px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CSS 탭 -->
+    <section id="section-css" class="hidden space-y-12">
+      <!-- 2-1. 박스 모델 -->
+      <div>
+        <h2 class="text-xl font-bold text-amber-400 mb-2">🎨 CSS 1: 박스 모델 (여백과 테두리)</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-sm">
+            <div>
+              <label class="flex justify-between text-slate-300 mb-1">
+                <span>Margin (바깥 여백): <b id="lbl-margin" class="text-orange-400">20px</b></span>
+              </label>
+              <input type="range" id="slider-margin" min="0" max="40" value="20" class="w-full accent-orange-500" oninput="updateBoxModel()">
+            </div>
+            <div>
+              <label class="flex justify-between text-slate-300 mb-1">
+                <span>Border (테두리 두께): <b id="lbl-border" class="text-yellow-400">4px</b></span>
+              </label>
+              <input type="range" id="slider-border" min="0" max="15" value="4" class="w-full accent-yellow-500" oninput="updateBoxModel()">
+            </div>
+            <div>
+              <label class="flex justify-between text-slate-300 mb-1">
+                <span>Padding (안쪽 여백): <b id="lbl-padding" class="text-emerald-400">20px</b></span>
+              </label>
+              <input type="range" id="slider-padding" min="0" max="40" value="20" class="w-full accent-emerald-500" oninput="updateBoxModel()">
+            </div>
+          </div>
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex items-center justify-center min-h-[300px]">
+            <div id="box-m" class="box-margin p-5 rounded-lg text-center transition-all">
+              <span class="text-xs text-orange-400 font-bold block mb-1">MARGIN (바깥여백)</span>
+              <div id="box-b" class="box-border p-1 rounded text-center transition-all">
+                <span class="text-xs text-yellow-400 font-bold block mb-1">BORDER (테두리)</span>
+                <div id="box-p" class="box-padding p-5 rounded text-center transition-all">
+                  <span class="text-xs text-emerald-400 font-bold block mb-1">PADDING (안쪽여백)</span>
+                  <div class="box-content py-4 px-8 rounded text-blue-200 font-bold text-base shadow-inner">
+                    Content (내용)
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-2. 플렉스 박스 -->
+      <hr class="border-slate-800">
+      <div>
+        <h2 class="text-xl font-bold text-sky-400 mb-2">🎨 CSS 2: 플렉스(Flexbox) 정렬</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-sm">
+            <div>
+              <label class="block text-slate-300 mb-1">방향 (flex-direction)</label>
+              <select id="sel-direction" onchange="updateFlex()" class="w-full bg-slate-900 border border-slate-700 p-2 rounded text-slate-200">
+                <option value="row">row (가로 나열)</option>
+                <option value="column">column (세로 나열)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">주축 정렬 (justify-content)</label>
+              <select id="sel-justify" onchange="updateFlex()" class="w-full bg-slate-900 border border-slate-700 p-2 rounded text-slate-200">
+                <option value="flex-start">flex-start</option>
+                <option value="center" selected>center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">교차축 정렬 (align-items)</label>
+              <select id="sel-align" onchange="updateFlex()" class="w-full bg-slate-900 border border-slate-700 p-2 rounded text-slate-200">
+                <option value="flex-start">flex-start</option>
+                <option value="center" selected>center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="stretch">stretch</option>
+              </select>
+            </div>
+          </div>
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col">
+            <div id="flex-playground" class="flex-1 bg-slate-900 border-2 border-dashed border-slate-600 rounded-xl p-3 flex gap-2 min-h-[250px]" style="flex-direction: row; justify-content: center; align-items: center;">
+              <div class="bg-sky-500 w-16 h-16 rounded flex items-center justify-center text-white font-bold text-lg">1</div>
+              <div class="bg-indigo-500 w-16 h-16 rounded flex items-center justify-center text-white font-bold text-lg">2</div>
+              <div class="bg-purple-500 w-16 h-16 rounded flex items-center justify-center text-white font-bold text-lg">3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. JS 탭 -->
+    <section id="section-js" class="hidden space-y-12">
+      <!-- 3-1. 변수 -->
+      <div>
+        <h2 class="text-xl font-bold text-purple-400 mb-2">⚙️ JS 1: 변수(Variable) 메모리 상자</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-sm">
+            <div>
+              <label class="block text-slate-400 mb-1">이름 변수 (userName)</label>
+              <input type="text" id="js-input-name" value="홍길동" oninput="updateJsVisual()" class="w-full bg-slate-900 border border-slate-700 p-2 rounded text-slate-200">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">나이 변수 (userAge)</label>
+              <div class="flex gap-2">
+                <button onclick="changeAge(-1)" class="bg-slate-800 text-slate-200 px-4 py-2 rounded font-bold">- 1살</button>
+                <button onclick="changeAge(1)" class="bg-purple-600 text-white px-4 py-2 rounded font-bold">+ 1살</button>
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col justify-center">
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div class="bg-slate-900 p-4 rounded-xl border border-purple-500/40 text-center">
+                <span class="text-xs text-slate-500 block">메모리: userName</span>
+                <span id="mem-name" class="text-xl font-bold text-purple-300 mt-2 block">"홍길동"</span>
+              </div>
+              <div class="bg-slate-900 p-4 rounded-xl border border-emerald-500/40 text-center">
+                <span class="text-xs text-slate-500 block">메모리: userAge</span>
+                <span id="mem-age" class="text-xl font-bold text-emerald-400 mt-2 block">20</span>
+              </div>
+            </div>
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center">
+              <span class="text-xs text-slate-500 block mb-1">화면 조립 출력</span>
+              <p id="js-output" class="text-lg font-bold text-amber-300">홍길동님은 20살입니다!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-2. 조건문 -->
+      <hr class="border-slate-800">
+      <div>
+        <h2 class="text-xl font-bold text-emerald-400 mb-2">⚙️ JS 2: 조건문(If / Else) 판단</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-sm">
+            <div>
+              <label class="flex justify-between text-slate-300 mb-1">
+                <span>학생 시험 점수: <b id="lbl-score" class="text-emerald-400 text-lg">50점</b></span>
+              </label>
+              <input type="range" id="slider-score" min="0" max="100" value="50" class="w-full accent-emerald-500 mt-2" oninput="updateIfElse()">
+            </div>
+            <div class="pt-4 border-t border-slate-800 font-mono text-xs text-slate-300">
+              <div class="bg-slate-900 p-4 rounded-lg border border-slate-700 leading-loose">
+                <span class="text-pink-400">if</span> (score >= 80) {<br>
+                &nbsp;&nbsp;<span id="code-true" class="text-emerald-300 opacity-50 font-bold">result = "합격!";</span><br>
+                } <span class="text-pink-400">else</span> {<br>
+                &nbsp;&nbsp;<span id="code-false" class="text-rose-400 font-bold">result = "불합격...";</span><br>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col justify-center items-center">
+            <div id="ifelse-result-box" class="w-full p-10 rounded-2xl border-4 text-center transition-colors duration-300 bg-rose-950/30 border-rose-500">
+              <div class="text-5xl mb-4" id="ifelse-emoji">😢</div>
+              <div class="text-3xl font-bold text-white mb-2" id="ifelse-text">불합격...</div>
+              <p class="text-slate-400 text-sm">현재 <span id="ifelse-sub-score">50</span>점 (80점 이상 합격)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-3. 이벤트 (마우스 호버) -->
+      <hr class="border-slate-800">
+      <div>
+        <h2 class="text-xl font-bold text-blue-400 mb-2">⚙️ JS 3: 이벤트(Event) 감지 - 효과별 분리</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-sm font-mono text-slate-300 flex flex-col justify-center">
+            <div class="bg-slate-900 p-4 rounded-lg border border-slate-700 leading-loose text-xs md:text-sm">
+              <span class="text-slate-500">// 1. 색상 변경 (backgroundColor)</span><br>
+              box1.style.backgroundColor = <span class="text-amber-300">'blue'</span>;<br><br>
+              
+              <span class="text-slate-500">// 2. 위로 떠오르기 (translateY)</span><br>
+              box2.style.transform = <span class="text-amber-300">'translateY(-15px)'</span>;<br><br>
+              
+              <span class="text-slate-500">// 3. 크기 커지기 (scale)</span><br>
+              box3.style.transform = <span class="text-amber-300">'scale(1.1)'</span>;
+            </div>
+          </div>
+          
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 grid grid-cols-3 gap-3 place-items-center min-h-[250px]">
+            <!-- 1번 상자 -->
+            <div id="hover-color" onmouseenter="effectColor(true)" onmouseleave="effectColor(false)" class="w-full cursor-pointer transition-all duration-300 bg-slate-800 text-slate-400 border-2 border-slate-600 rounded-xl p-4 text-center font-bold shadow-lg flex flex-col items-center justify-center aspect-square">
+              <span class="text-3xl mb-2">🎨</span>
+              <span class="text-sm">색상 변경</span>
+            </div>
+            
+            <!-- 2번 상자 -->
+            <div id="hover-rise" onmouseenter="effectRise(true)" onmouseleave="effectRise(false)" class="w-full cursor-pointer transition-all duration-300 bg-slate-800 text-slate-400 border-2 border-slate-600 rounded-xl p-4 text-center font-bold shadow-lg flex flex-col items-center justify-center aspect-square">
+              <span class="text-3xl mb-2">🎈</span>
+              <span class="text-sm">떠오르기</span>
+            </div>
+            
+            <!-- 3번 상자 -->
+            <div id="hover-scale" onmouseenter="effectScale(true)" onmouseleave="effectScale(false)" class="w-full cursor-pointer transition-all duration-300 bg-slate-800 text-slate-400 border-2 border-slate-600 rounded-xl p-4 text-center font-bold shadow-lg flex flex-col items-center justify-center aspect-square">
+              <span class="text-3xl mb-2">🔍</span>
+              <span class="text-sm">커지기</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- JS 파일 연결 -->
+  <script src="script.js"></script>
+</body>
+</html>
