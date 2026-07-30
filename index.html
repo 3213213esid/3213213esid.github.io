@@ -80,6 +80,15 @@
         }
         .btn:hover { background-color: #00ccaa; }
 
+        .game-preview-frame {
+            width: 100%;
+            min-height: 420px;
+            border: none;
+            border-radius: 12px;
+            background-color: #000;
+            margin-top: 20px;
+        }
+
         /* 연락처 영역 링크 색상 */
         .contact-link { color: #00ffcc; text-decoration: none; }
         .contact-link:hover { text-decoration: underline; }
@@ -123,15 +132,31 @@
     <section id="game">
         <h2>🕹️ 나의 게임</h2>
         <div class="game-card">
-            <!-- 팁: 실제 게임 스크린샷 이미지 파일 이름을 아래 src=" " 안에 넣어주세요 -->
-            <img src="https://via.placeholder.com/800x450/333333/00ffcc?text=Game+Screenshot+Here" alt="게임 스크린샷">
+            <img src="https://via.placeholder.com/800x450/333333/00ffcc?text=Endless+BrickBreak" alt="Endless BrickBreak 스크린샷">
             <div class="game-info">
                 <h3>Endless BrickBreak</h3>
                 <p><strong>장르:</strong> 액션 / RPG / 퍼즐</p>
-                <p>이 게임은 어떤 게임인지, 어떤 재미 요소가 있는지 설명해 주세요. 플레이어가 게임 속에서 어떤 경험을 할 수 있는지 적어주시면 좋습니다.</p>
-                
-                <!-- 게임 플레이 또는 다운로드 링크를 아래 href=" " 안에 넣어주세요 -->
-                <a href="#" class="btn" target="_blank">게임 다운로드 / 플레이하기</a>
+                <p>강렬한 비주얼과 업그레이드 시스템을 갖춘 브릭 브레이크 게임입니다. 다양한 스킬과 보스를 상대하며 최고 점수를 노려보세요.</p>
+                <a href="벽돌깨기.html" class="btn" target="_blank">게임 플레이하기</a>
+                <a href="javascript:void(0)" class="btn" onclick="showGamePreview('벽돌깨기.html','Endless BrickBreak')">미리보기</a>
+            </div>
+        </div>
+        <div class="game-card">
+            <img src="https://via.placeholder.com/800x450/111111/00ffcc?text=Neon+Snake" alt="Neon Snake 스크린샷">
+            <div class="game-info">
+                <h3>Neon Snake</h3>
+                <p><strong>장르:</strong> 아케이드 / 퍼즐</p>
+                <p>화려한 네온 색감과 스테이지 기반 장애물 맵이 특징인 지렁이 게임입니다. 단계별로 더욱 도전적인 맵을 클리어하세요.</p>
+                <a href="지렁이%20게임.html" class="btn" target="_blank">게임 플레이하기</a>
+                <a href="javascript:void(0)" class="btn" onclick="showGamePreview('지렁이%20게임.html','Neon Snake')">미리보기</a>
+            </div>
+        </div>
+
+        <div id="game-preview" class="game-card hidden">
+            <div class="game-info">
+                <h3 id="preview-title">게임 미리보기</h3>
+                <iframe id="preview-frame" class="game-preview-frame" src="" title="게임 미리보기"></iframe>
+                <p>위 버튼을 눌러 게임 화면을 미리보기 하세요. 실제 게임은 새 탭에서 열립니다.</p>
             </div>
         </div>
     </section>
@@ -151,5 +176,17 @@
         <p>© 2026 [본인 이름]. 모든 권리 보유.</p>
     </footer>
 
+    <script>
+        function showGamePreview(page, title) {
+            const preview = document.getElementById('game-preview');
+            const iframe = document.getElementById('preview-frame');
+            const previewTitle = document.getElementById('preview-title');
+            if (!preview || !iframe || !previewTitle) return;
+            previewTitle.innerText = `${title} 미리보기`;
+            iframe.src = page;
+            preview.classList.remove('hidden');
+            preview.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
 </body>
 </html>
