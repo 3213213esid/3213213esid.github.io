@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>💾 양자컴퓨터 만들기 (Hardware Spec Game)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Matter.js Physics Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Pretendard) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        dev: {
+                            bg: '#090d16',
+                            panel: '#151d2a',
+                            border: '#2a364f',
+                            accent: '#38bdf8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body {
+            touch-action: manipulation;
+            position: relative;
+            background-color: #090d16;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.2), transparent 24%),
+                radial-gradient(circle at 85% 18%, rgba(16, 185, 129, 0.16), transparent 22%),
+                radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.14), transparent 34%),
+                radial-gradient(circle at 30% 70%, rgba(192, 132, 252, 0.12), transparent 18%),
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: auto, auto, auto, auto, 28px 28px, 28px 28px;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                repeating-linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px),
+                radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.08), transparent 20%),
+                radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.08), transparent 20%);
+            mix-blend-mode: screen;
+            opacity: 0.35;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(120deg, transparent 0%, rgba(56, 189, 248, 0.08) 50%, transparent 100%),
+                radial-gradient(circle, rgba(255,255,255,0.04) 0, transparent 60%);
+            animation: sweep 10s linear infinite;
+            opacity: 0.6;
+            box-shadow: inset 0 0 80px rgba(2, 6, 23, 0.7);
+        }
+        @keyframes sweep {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .game-canvas-container canvas { width: 100% !important; height: 100% !important; }
+    </style>
+</head>
+<body class="relative bg-dev-bg text-slate-100 font-sans min-h-screen flex flex-col items-center justify-between p-2 sm:p-4 overflow-x-hidden">
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div class="absolute inset-0 opacity-80" style="background-image: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 30%), radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.14), transparent 25%), radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.12), transparent 28%), radial-gradient(circle at 30% 70%, rgba(192, 132, 252, 0.1), transparent 16%);"></div>
+        <div class="absolute inset-0 opacity-35" style="background-image: linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px); background-size: 24px 24px;"></div>
+        <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px); background-size: 24px 24px;"></div>
+    </div>
+
+    <!-- Top Navigation & Score Bar -->
+    <header class="relative z-10 w-full max-w-md flex flex-col gap-2 mb-2">
+        <div class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl sm:text-3xl">💾</span>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-dev-accent tracking-tight leading-none">양자컴 만들기</h1>
+                    <p class="text-[10px] text-slate-400 mt-0.5">최첨단 하드웨어 스펙업 게임</p>
+                    <div id="mode-badge" class="mt-1 inline-flex items-center rounded-full border border-cyan-400/20 bg-slate-900/70 px-2 py-1 text-[10px] font-bold text-cyan-300">모드: 기본</div>
+                </div>
+            </div>
+            <!-- Sound & Restart Buttons -->
+            <div class="flex gap-1.5">
+                <button id="btn-sound" class="w-9 h-9 bg-dev-panel border border-dev-border text-slate-300 font-bold rounded-xl text-xs flex items-center justify-center active:scale-95 transition">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button id="btn-restart" class="px-3 h-9 bg-sky-500 active:bg-sky-400 text-slate-950 font-extrabold rounded-xl text-xs flex items-center justify-center gap-1 shadow active:scale-95 transition">
+                    <i class="fa-solid fa-rotate-right"></i> 다시시작
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Bar (Scores, Temp & Next Item) -->
+        <div class="grid grid-cols-4 gap-2 bg-dev-panel border border-dev-border p-2 rounded-2xl shadow-lg">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-1.5 text-center flex flex-col justify-center">
+                <p class="text-[9px] text-slate-400 font-bold uppercase">SCORE</p>
+                <p id="score-text" class="text-base sm:text-lg font-black text-emerald-400 leading-tight">0</p>
+            </div>
+            
+            <!-- Next Preview -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-1.5 flex items-center justify-center gap-2">
+                <div id="next-preview" class="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-lg shadow-inner shrink-0">
+                    💾
+                </div>
+                <div class="text-left overflow-hidden">
+                    <p class="text-[8px] text-slate-400 font-bold uppercase">NEXT</p>
+                    <p id="next-name" class="text-xs font-black truncate text-dev-accent">플로피</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-1.5 text-center flex flex-col justify-center">
+                <div class="flex items-center justify-between gap-1">
+                    <p class="text-[9px] text-slate-400 font-bold uppercase">TEMP</p>
+                    <button id="btn-fan" type="button" class="flex items-center gap-1 rounded-full border border-cyan-400/20 bg-slate-800/80 px-1.5 py-0.5 text-[9px] font-black text-cyan-200 shadow transition active:scale-95">
+                        <span>🌀</span> FAN
+                    </button>
+                </div>
+                <div class="mt-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div id="temp-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500 transition-all" style="width: 35%"></div>
+                </div>
+                <div class="mt-1 flex items-center justify-between text-[9px]">
+                    <span id="temp-text" class="font-black text-amber-300">35°C</span>
+                    <span id="temp-status" class="text-slate-400">안정</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-1.5 text-center flex flex-col justify-center">
+                <p class="text-[9px] text-slate-400 font-bold uppercase">BEST</p>
+                <p id="best-score-text" class="text-base sm:text-lg font-black text-amber-400 leading-tight">0</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Canvas Container -->
+    <main class="relative z-10 w-full max-w-md flex-1 flex flex-col items-center justify-center">
+        <div id="canvas-wrapper" class="relative w-full max-w-[430px] aspect-[430/620] bg-dev-panel border-2 border-dev-border rounded-2xl shadow-2xl overflow-hidden touch-none game-canvas-container">
+            <div id="start-menu" class="absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm">
+                <div class="w-full max-w-sm rounded-3xl border border-cyan-400/20 bg-dev-panel/95 p-4 shadow-2xl">
+                    <div class="text-center">
+                        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-cyan-300">Hardware Spec Game</p>
+                        <h2 class="text-2xl font-black text-white mt-1">양자컴 만들기</h2>
+                        <p class="text-sm text-slate-400 mt-2">시작 전에 모드를 선택하고 하드웨어 조합을 쌓아올리세요.</p>
+                    </div>
+
+                    <div class="mt-4 grid gap-2">
+                        <button type="button" class="mode-btn w-full rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-cyan-400/40" data-mode="basic">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-black text-white">기본 모드</span>
+                                <span class="text-[10px] text-slate-400">표준 플레이</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">가장 익숙한 방식으로 재미있게 쌓아올리는 모드입니다.</p>
+                        </button>
+                        <button type="button" class="mode-btn w-full rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-sky-400/40" data-mode="timeattack">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-black text-sky-300">타임 어택</span>
+                                <span class="text-[10px] text-slate-400">3분 제한</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">시간 안에 가장 높은 티어를 완성해보세요.</p>
+                        </button>
+                        <button type="button" class="mode-btn w-full rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-fuchsia-400/40" data-mode="blackout">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-black text-fuchsia-300">블랙아웃</span>
+                                <span class="text-[10px] text-slate-400">바이러스</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">정해진 간격마다 바이러스 블록이 등장합니다.</p>
+                        </button>
+                        <button type="button" class="mode-btn w-full rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-emerald-400/40" data-mode="lowcapacity">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-black text-emerald-300">저용량 챌린지</span>
+                                <span class="text-[10px] text-slate-400">50회</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">드롭 횟수를 제한해 더 전략적으로 플레이합니다.</p>
+                        </button>
+                    </div>
+
+                    <div id="mode-description" class="mt-3 rounded-xl border border-slate-700 bg-slate-900/70 p-3 text-sm text-slate-300">
+                        기본 모드: 가장 익숙한 방식으로 재미있게 쌓아올리는 모드입니다.
+                    </div>
+                    <div class="mt-2 rounded-xl border border-amber-400/20 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+                        <p class="font-black">💡 열 관리 팁</p>
+                        <p class="mt-1 text-slate-300">고성능 부품이 많아질수록 온도가 올라가고, 90°C 이상이면 공이 더 튀어 오릅니다. FAN 버튼으로 열을 식히세요.</p>
+                    </div>
+
+                    <button id="btn-start-game" class="mt-4 w-full rounded-2xl bg-gradient-to-r from-sky-400 to-emerald-400 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:opacity-95 active:scale-98">
+                        게임 시작
+                    </button>
+                </div>
+            </div>
+
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.08),_transparent_55%)] pointer-events-none"></div>
+            <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px); background-size: 20px 20px;"></div>
+            <div class="absolute inset-2 rounded-xl border border-cyan-400/20"></div>
+            <div class="absolute inset-3 rounded-[14px] border border-white/10"></div>
+            <div class="absolute top-0 left-0 right-0 h-10 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
+            <div id="combo-text" class="absolute inset-0 flex items-center justify-center text-center px-4 text-2xl font-black text-amber-300 opacity-0 scale-90 transition-all duration-500 whitespace-pre-line pointer-events-none z-30"></div>
+            <div id="canvas-container" class="w-full h-full relative z-10"></div>
+
+            <!-- Danger Line Marker -->
+            <div class="absolute top-[80px] left-0 w-full border-b-2 border-dashed border-rose-500/60 pointer-events-none flex justify-end pr-2">
+                <span class="text-[9px] text-rose-300 font-extrabold bg-rose-950/80 border border-rose-800/50 px-1.5 py-0.5 rounded">SYSTEM OVERLOAD</span>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="game-over-modal" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+                <div class="text-5xl mb-2 animate-bounce">💥</div>
+                <h2 class="text-2xl font-black text-rose-400 mb-1">SYSTEM CRASHED!</h2>
+                <p class="text-xs text-slate-400 mb-5">하드웨어 용량 초과로 시스템이 중단되었습니다.</p>
+                
+                <div class="bg-dev-panel border border-dev-border w-full py-3 px-4 rounded-xl mb-6 text-center shadow-inner">
+                    <p class="text-xs text-slate-400">최종 달성 스펙 / 점수</p>
+                    <p id="final-rank" class="text-xl font-black text-amber-300 my-1">⚛️ 양자컴</p>
+                    <p id="final-score" class="text-2xl font-black text-emerald-400">0점</p>
+                </div>
+
+                <button id="btn-modal-restart" class="w-full py-3.5 bg-gradient-to-r from-sky-400 to-emerald-400 hover:opacity-95 active:scale-98 text-slate-950 font-black rounded-xl text-sm transition shadow-lg">
+                    새 시스템 구성하기
+                </button>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Bottom Tier Guide (줄바꿈 적용) -->
+    <footer class="relative z-10 w-full max-w-md mt-2">
+        <div class="bg-dev-panel/80 border border-dev-border/70 p-2 rounded-xl space-y-2">
+            <div id="mode-info-panel" class="rounded-xl border border-cyan-400/20 bg-slate-950/60 p-2.5">
+                <p class="text-[10px] font-bold text-slate-400 mb-2 text-center">🎮 모드 및 플레이 변주</p>
+                <div class="grid gap-2">
+                    <div class="rounded-lg border border-sky-400/20 bg-slate-900/70 p-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-black text-sky-300">⏱️ 타임 어택</p>
+                            <span class="text-[10px] text-slate-400">3분 제한</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mt-1">제한시간 3분 안에 가장 높은 티어를 만드는 모드입니다.</p>
+                        <p class="text-[10px] text-amber-300 mt-1">빠른 순발력과 판단력이 요구됩니다.</p>
+                    </div>
+                    <div class="rounded-lg border border-fuchsia-400/20 bg-slate-900/70 p-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-black text-fuchsia-300">🧬 블랙아웃</p>
+                            <span class="text-[10px] text-slate-400">바이러스 블록</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mt-1">일정 시간마다 회색 바이러스 블록이 떨어져서 플레이를 방해합니다.</p>
+                        <p class="text-[10px] text-amber-300 mt-1">바이러스 블록을 붙여서 파괴하는 테트리스식 재미가 있습니다.</p>
+                    </div>
+                    <div class="rounded-lg border border-emerald-400/20 bg-slate-900/70 p-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-black text-emerald-300">🔋 저용량 챌린지</p>
+                            <span class="text-[10px] text-slate-400">50회 제한</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mt-1">드롭할 수 있는 기회를 총 50회로 제한한 전략형 모드입니다.</p>
+                        <p class="text-[10px] text-amber-300 mt-1">한 번의 드롭도 신중하게 계산해야 합니다.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-700/70 p-2 rounded-xl">
+                <p class="text-[10px] font-bold text-slate-400 mb-1.5 text-center">💻 진화 단계 가이드</p>
+                <div id="tier-guide-list" class="flex flex-wrap gap-1.5 justify-center"></div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Game Logic Engine -->
+    <script>
+        // 11단계 확장팩
+        const TIERS = [
+            { name: '플로피', emoji: '💾', radius: 18, color: '#fef08a', textColor: '#854d0e', score: 2 },
+            { name: 'CD-ROM', emoji: '💿', radius: 23, color: '#bbf7d0', textColor: '#166534', score: 4 },
+            { name: 'HDD', emoji: '🗄️', radius: 31, color: '#86efac', textColor: '#14532d', score: 8 },
+            { name: 'SATA SSD', emoji: '⚡', radius: 40, color: '#93c5fd', textColor: '#1e40af', score: 16 },
+            { name: 'NVMe', emoji: '🚀', radius: 50, color: '#c084fc', textColor: '#581c87', score: 32 },
+            { name: 'RAM', emoji: '🧠', radius: 61, color: '#f472b6', textColor: '#831843', score: 64 },
+            { name: '메인보드', emoji: '🎛️', radius: 75, color: '#fca5a5', textColor: '#7f1d1d', score: 128 },
+            { name: 'CPU', emoji: '⚙️', radius: 90, color: '#fde047', textColor: '#713f12', score: 256 },
+            { name: 'GPU', emoji: '🎮', radius: 106, color: '#fb923c', textColor: '#7c2d12', score: 512 },
+            { name: '서버', emoji: '🌐', radius: 125, color: '#94a3b8', textColor: '#0f172a', score: 1024 },
+            { name: '양자컴퓨터', emoji: '⚛️', radius: 147, color: '#facc15', textColor: '#422006', score: 2048 }
+        ];
+
+        let score = 0;
+        let bestScore = localStorage.getItem('hw_game_best') || 0;
+        let currentTierIndex = 0;
+        let nextTierIndex = 0;
+        let canDrop = true;
+        let isGameOver = false;
+        let soundEnabled = true;
+        let dropX = 215;
+        let highestRankAchieved = 0;
+        let comboCount = 0;
+        let lastComboTime = 0;
+        let comboTextTimer = null;
+        let currentMode = 'basic';
+        let modeTimeLeft = 180;
+        let remainingDrops = 50;
+        let modeTimer = null;
+        let virusTimer = null;
+        let temperatureTimer = null;
+        let systemTemp = 35;
+        let fanBurst = 0;
+
+        const { Engine, Render, Runner, Bodies, Composite, Events } = Matter;
+        let engine, render, runner;
+        const CANVAS_WIDTH = 430, CANVAS_HEIGHT = 620, DEADLINE_Y = 80;
+
+        const scoreText = document.getElementById('score-text');
+        const bestScoreText = document.getElementById('best-score-text');
+        const nextPreview = document.getElementById('next-preview');
+        const nextName = document.getElementById('next-name');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnSound = document.getElementById('btn-sound');
+        const btnModalRestart = document.getElementById('btn-modal-restart');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const finalRank = document.getElementById('final-rank');
+        const finalScore = document.getElementById('final-score');
+        const canvasContainer = document.getElementById('canvas-container');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+        const tierGuideList = document.getElementById('tier-guide-list');
+        const comboText = document.getElementById('combo-text');
+        const startMenu = document.getElementById('start-menu');
+        const tempBar = document.getElementById('temp-bar');
+        const tempText = document.getElementById('temp-text');
+        const tempStatus = document.getElementById('temp-status');
+        const btnFan = document.getElementById('btn-fan');
+        const warningText = document.createElement('div');
+        const btnStartGame = document.getElementById('btn-start-game');
+        const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+        const modeDescription = document.getElementById('mode-description');
+        const modeBadge = document.getElementById('mode-badge');
+        const modeInfoPanel = document.getElementById('mode-info-panel');
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type, tierIndex = 0) {
+            if (!soundEnabled || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'drop') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(130, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'merge') {
+                const baseFreq = 240 + (tierIndex * 55);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, now + 0.15);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            } else if (type === 'gameover') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(50, now + 0.6);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.6);
+                osc.start(now); osc.stop(now + 0.6);
+            }
+        }
+
+        function renderTierGuide() {
+            tierGuideList.innerHTML = TIERS.map(tier => `
+                <div class="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded-md border border-slate-800 shrink-0">
+                    <span class="text-xs">${tier.emoji}</span>
+                    <span class="font-bold text-[10px]" style="color:${tier.color}">${tier.name}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateModeSelectionUI() {
+            const modeMap = {
+                basic: '기본 모드: 가장 익숙한 방식으로 재미있게 쌓아올리는 모드입니다.',
+                timeattack: '타임 어택: 3분 안에 가장 높은 티어를 만드는 모드입니다.',
+                blackout: '블랙아웃: 일정 주기로 바이러스 블록이 등장해 플레이를 방해합니다.',
+                lowcapacity: '저용량 챌린지: 드롭 횟수를 제한해 전략적으로 플레이합니다.'
+            };
+            modeDescription.textContent = modeMap[currentMode] || modeMap.basic;
+            if (startMenu.classList.contains('hidden')) {
+                modeDescription.classList.add('hidden');
+            } else {
+                modeDescription.classList.remove('hidden');
+            }
+            modeBadge.textContent = `모드: ${currentMode === 'basic' ? '기본' : currentMode === 'timeattack' ? '타임 어택' : currentMode === 'blackout' ? '블랙아웃' : '저용량 챌린지'}`;
+            modeButtons.forEach(button => {
+                const isActive = button.dataset.mode === currentMode;
+                button.classList.toggle('border-cyan-400/40', isActive && currentMode === 'basic');
+                button.classList.toggle('border-sky-400/40', isActive && currentMode === 'timeattack');
+                button.classList.toggle('border-fuchsia-400/40', isActive && currentMode === 'blackout');
+                button.classList.toggle('border-emerald-400/40', isActive && currentMode === 'lowcapacity');
+                button.classList.toggle('bg-slate-900/80', !isActive);
+                button.classList.toggle('bg-slate-800', isActive);
+            });
+        }
+
+        function clearModeTimers() {
+            clearInterval(modeTimer);
+            clearInterval(virusTimer);
+            clearInterval(temperatureTimer);
+            modeTimer = null;
+            virusTimer = null;
+            temperatureTimer = null;
+        }
+
+        function startModeTimers() {
+            clearModeTimers();
+            temperatureTimer = setInterval(updateTemperatureSystem, 500);
+            if (currentMode === 'timeattack') {
+                modeTimeLeft = 180;
+                modeTimer = setInterval(() => {
+                    modeTimeLeft -= 1;
+                    modeBadge.textContent = `모드: 타임 어택 · ${modeTimeLeft}s`;
+                    if (modeTimeLeft <= 0) {
+                        triggerGameOver();
+                    }
+                }, 1000);
+            } else if (currentMode === 'lowcapacity') {
+                remainingDrops = 50;
+                modeBadge.textContent = `모드: 저용량 챌린지 · ${remainingDrops}회`;
+            } else if (currentMode === 'blackout') {
+                virusTimer = setInterval(() => {
+                    if (isGameOver || !engine) return;
+                    const virusBody = Bodies.circle(Math.random() * (CANVAS_WIDTH - 80) + 40, 40, 20, {
+                        restitution: 0.05,
+                        friction: 0.9,
+                        frictionAir: 0.002,
+                        render: { fillStyle: '#64748b' }
+                    });
+                    virusBody.isVirus = true;
+                    Composite.add(engine.world, virusBody);
+                }, 2600);
+            }
+        }
+
+        function updateTemperatureUI() {
+            const widthPercent = Math.max(0, Math.min(100, systemTemp));
+            tempBar.style.width = `${widthPercent}%`;
+            tempText.textContent = `${Math.round(systemTemp)}°C`;
+            tempText.style.color = systemTemp >= 90 ? '#fb7185' : systemTemp >= 70 ? '#fbbf24' : '#34d399';
+            tempStatus.textContent = systemTemp >= 90 ? '위험' : systemTemp >= 70 ? '주의' : '안정';
+            tempStatus.style.color = systemTemp >= 90 ? '#fb7185' : systemTemp >= 70 ? '#fbbf24' : '#94a3b8';
+
+            if (systemTemp >= 75 && systemTemp < 90) {
+                warningText.textContent = '⚠️ 온도 상승 중: 팬으로 식혀주세요';
+                warningText.className = 'absolute top-3 left-1/2 -translate-x-1/2 z-30 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-[10px] font-black text-amber-200 shadow';
+                canvasWrapper.appendChild(warningText);
+            } else if (systemTemp >= 90) {
+                warningText.textContent = '🚨 과열 경고: 공이 급격히 튀어 오릅니다';
+                warningText.className = 'absolute top-3 left-1/2 -translate-x-1/2 z-30 rounded-full border border-rose-400/30 bg-rose-500/20 px-3 py-1 text-[10px] font-black text-rose-200 shadow';
+                if (!warningText.parentNode) canvasWrapper.appendChild(warningText);
+            } else {
+                if (warningText.parentNode) warningText.remove();
+            }
+        }
+
+        function applyTemperatureEffects() {
+            if (!engine) return;
+            const bodies = Composite.allBodies(engine.world);
+            const heatFactor = Math.max(0, (systemTemp - 90) / 35);
+
+            bodies.forEach(body => {
+                if (body.tierIndex === undefined) return;
+                if (body.baseRestitution === undefined) body.baseRestitution = body.restitution ?? 0.1;
+                if (body.baseFriction === undefined) body.baseFriction = body.friction ?? 0.8;
+                if (body.baseFrictionAir === undefined) body.baseFrictionAir = body.frictionAir ?? 0.002;
+
+                if (systemTemp >= 90) {
+                    body.restitution = 1.3;
+                    body.friction = 0.000001;
+                    body.frictionAir = 0.000001;
+                    body.isHeatStressed = true;
+                    if (body.velocity) {
+                        const surge = 3.0 + heatFactor * 4.0;
+                        body.velocity.x *= surge;
+                        body.velocity.y *= surge;
+                        body.velocity.x += (Math.random() - 0.5) * 16;
+                        body.velocity.y += (Math.random() - 0.5) * 16;
+                        if (Math.abs(body.velocity.x) < 4) body.velocity.x += (Math.random() > 0.5 ? 1 : -1) * 8;
+                        if (Math.abs(body.velocity.y) < 4) body.velocity.y += (Math.random() > 0.5 ? 1 : -1) * 8;
+                    }
+                } else if (systemTemp >= 75) {
+                    body.restitution = Math.min(0.82, body.baseRestitution + 0.22);
+                    body.friction = Math.max(0.01, body.baseFriction - 0.12);
+                    body.frictionAir = Math.max(0.0003, body.baseFrictionAir - 0.0004);
+                    body.isHeatStressed = true;
+                    if (body.velocity) {
+                        body.velocity.x *= 1.14;
+                        body.velocity.y *= 1.14;
+                    }
+                } else {
+                    body.restitution = body.baseRestitution;
+                    body.friction = body.baseFriction;
+                    body.frictionAir = body.baseFrictionAir;
+                    body.isHeatStressed = false;
+                }
+            });
+        }
+
+        function updateTemperatureSystem() {
+            if (!engine || isGameOver) return;
+            const activeBodies = Composite.allBodies(engine.world).filter(body => body.tierIndex !== undefined);
+            const heavyBodies = activeBodies.filter(body => body.tierIndex >= 7);
+            const bodyHeat = activeBodies.length * 0.16;
+            const tierHeat = activeBodies.reduce((sum, body) => sum + Math.max(0, body.tierIndex - 4) * 0.14, 0);
+            const heavyHeat = heavyBodies.length * 0.24 + heavyBodies.reduce((sum, body) => sum + (body.tierIndex - 6) * 0.18, 0);
+            const heatDelta = 0.8 + bodyHeat + tierHeat + heavyHeat;
+
+            if (fanBurst > 0) {
+                systemTemp = Math.max(20, systemTemp - fanBurst * 0.9);
+                fanBurst = Math.max(0, fanBurst - 0.8);
+            } else {
+                systemTemp = Math.min(120, systemTemp + heatDelta);
+            }
+
+            if (systemTemp >= 90) {
+                systemTemp = Math.min(120, systemTemp + 8);
+            }
+
+            applyTemperatureEffects();
+            updateTemperatureUI();
+        }
+
+        function coolSystem() {
+            if (!engine || isGameOver) return;
+            fanBurst += 4.2;
+            btnFan.classList.add('scale-110');
+            setTimeout(() => btnFan.classList.remove('scale-110'), 140);
+        }
+
+        function initGame(mode = currentMode) {
+            currentMode = mode;
+            clearModeTimers();
+            startMenu.classList.add('hidden');
+            if (modeDescription) modeDescription.classList.add('hidden');
+            if (modeInfoPanel) modeInfoPanel.classList.add('hidden');
+            updateModeSelectionUI();
+            if (engine) {
+                Composite.clear(engine.world);
+                Engine.clear(engine);
+                Render.stop(render);
+                Runner.stop(runner);
+                if(render.canvas) render.canvas.remove();
+            }
+
+            isGameOver = false; score = 0; highestRankAchieved = 0; comboCount = 0; lastComboTime = 0; systemTemp = 35; fanBurst = 0;
+            updateScoreUI();
+            updateTemperatureUI();
+            gameOverModal.classList.add('hidden');
+            comboText.textContent = '';
+            comboText.classList.remove('opacity-100', 'scale-100');
+            comboText.classList.add('opacity-0', 'scale-90');
+
+            // 1. 물리 엔진 떨림 방지 설정 적용
+            engine = Engine.create({ 
+                gravity: { x: 0, y: 1.25 },
+                enableSleeping: true
+            });
+            engine.positionIterations = 8; 
+            engine.velocityIterations = 8;
+
+            // 2. 화질 선명도 픽셀 비율(pixelRatio) 개선
+            render = Render.create({
+                element: canvasContainer, 
+                engine: engine,
+                options: { 
+                    width: CANVAS_WIDTH, 
+                    height: CANVAS_HEIGHT, 
+                    wireframes: false, 
+                    background: '#151d2a',
+                    pixelRatio: Math.max(window.devicePixelRatio || 1, 2)
+                }
+            });
+
+            Render.run(render);
+            runner = Runner.create();
+            Runner.run(runner, engine);
+
+            const wallOpts = { isStatic: true, render: { fillStyle: '#2a364f' }, friction: 0.2, restitution: 0.15 };
+            Composite.add(engine.world, [
+                Bodies.rectangle(CANVAS_WIDTH / 2, CANVAS_HEIGHT + 15, CANVAS_WIDTH, 50, wallOpts),
+                Bodies.rectangle(-15, CANVAS_HEIGHT / 2, 40, CANVAS_HEIGHT * 2, wallOpts),
+                Bodies.rectangle(CANVAS_WIDTH + 15, CANVAS_HEIGHT / 2, 40, CANVAS_HEIGHT * 2, wallOpts)
+            ]);
+
+            currentTierIndex = getRandomDropTier();
+            nextTierIndex = getRandomDropTier();
+            updateNextPreviewUI();
+            startModeTimers();
+
+            Events.on(engine, 'collisionStart', handleCollisions);
+            Events.on(render, 'afterRender', customRenderLoop);
+            Events.on(engine, 'afterUpdate', checkGameOverCondition);
+
+            canDrop = true;
+        }
+
+        function getRandomDropTier() { return Math.floor(Math.random() * 3); }
+
+        function updateScoreUI() {
+            scoreText.textContent = score.toLocaleString();
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('hw_game_best', bestScore);
+            }
+            bestScoreText.textContent = parseInt(bestScore).toLocaleString();
+        }
+
+        function updateNextPreviewUI() {
+            const nextTier = TIERS[nextTierIndex];
+            nextPreview.textContent = nextTier.emoji;
+            nextPreview.style.backgroundColor = nextTier.color;
+            nextName.textContent = nextTier.name;
+            nextName.style.color = nextTier.color;
+        }
+
+        function showComboText(message) {
+            comboText.textContent = message;
+            comboText.classList.remove('opacity-0', 'scale-90');
+            comboText.classList.add('opacity-100', 'scale-100');
+            clearTimeout(comboTextTimer);
+            comboTextTimer = setTimeout(() => {
+                comboText.classList.remove('opacity-100', 'scale-100');
+                comboText.classList.add('opacity-0', 'scale-90');
+            }, 700);
+        }
+
+        function getComboMultiplier() {
+            const now = Date.now();
+            if (now - lastComboTime <= 2000) {
+                comboCount = Math.min(4, comboCount + 1);
+            } else {
+                comboCount = 1;
+            }
+            lastComboTime = now;
+
+            if (comboCount === 2) return 1.5;
+            if (comboCount === 3) return 2;
+            if (comboCount >= 4) return 3;
+            return 1;
+        }
+
+        function applyOverclockToBody(body) {
+            body.isOverclocked = true;
+            body.restitution = 0.95;
+            body.friction = 0.03;
+            body.frictionAir = 0.001;
+            body.density = 0.0008;
+        }
+
+        function drawTierVisualEffect(ctx, tier, radius, timeOffset = 0) {
+            ctx.save();
+            const subtlePulse = 1 + Math.sin(timeOffset + Date.now() / 220) * 0.04;
+            const glow = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius * 0.9);
+            glow.addColorStop(0, 'rgba(255,255,255,0.18)');
+            glow.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+            glow.addColorStop(1, 'rgba(255,255,255,0.0)');
+
+            ctx.globalCompositeOperation = 'screen';
+            ctx.lineWidth = 0.8 * subtlePulse;
+            ctx.strokeStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.92, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.restore();
+        }
+
+        function handleCollisions(event) {
+            if (isGameOver) return;
+            event.pairs.forEach(pair => {
+                const { bodyA, bodyB } = pair;
+                if (bodyA.tierIndex !== undefined && bodyA.tierIndex === bodyB.tierIndex) {
+                    if (bodyA.isMerging || bodyB.isMerging) return;
+                    if (bodyA.tierIndex >= TIERS.length - 1) return;
+
+                    bodyA.isMerging = true; bodyB.isMerging = true;
+                    const nextTier = bodyA.tierIndex + 1;
+                    const midX = (bodyA.position.x + bodyB.position.x) / 2;
+                    const midY = (bodyA.position.y + bodyB.position.y) / 2;
+
+                    Composite.remove(engine.world, [bodyA, bodyB]);
+
+                    // 3. 합성되는 볼 물리 튜닝 (떨림 방지)
+                    const newBody = Bodies.circle(midX, midY, TIERS[nextTier].radius, {
+                        restitution: 0.1,
+                        friction: 0.8,
+                        frictionAir: 0.002,
+                        density: 0.001 * (nextTier + 1),
+                        render: { fillStyle: 'transparent' }
+                    });
+                    newBody.tierIndex = nextTier;
+                    newBody.baseRestitution = 0.1;
+                    newBody.baseFriction = 0.8;
+                    newBody.baseFrictionAir = 0.002;
+                    systemTemp = Math.min(120, systemTemp + 2.6 + nextTier * 0.25);
+                    updateTemperatureUI();
+                    Composite.add(engine.world, newBody);
+
+                    const multiplier = getComboMultiplier();
+                    const earnedPoints = Math.round(TIERS[nextTier].score * multiplier);
+                    score += earnedPoints;
+                    if (nextTier > highestRankAchieved) highestRankAchieved = nextTier;
+                    updateScoreUI();
+                    if (multiplier > 1) {
+                        const comboLabel = comboCount === 2 ? '🔥 2 COMBO!' : comboCount === 3 ? '🔥 3 COMBO!' : '⚡ 4 COMBO!';
+                        showComboText(`${comboLabel}\n×${multiplier.toFixed(1)}`);
+                    }
+                    playSound('merge', nextTier);
+                }
+            });
+        }
+
+        function customRenderLoop() {
+            const ctx = render.context;
+            const bodies = Composite.allBodies(engine.world);
+
+            bodies.forEach(body => {
+                if (body.tierIndex !== undefined) {
+                    const tier = TIERS[body.tierIndex];
+                    const { x, y } = body.position;
+                    const radius = tier.radius;
+
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(body.angle);
+                    drawTierVisualEffect(ctx, tier, radius, body.tierIndex + body.position.x * 0.01);
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+                    ctx.fillStyle = tier.color;
+                    ctx.fill();
+                    ctx.lineWidth = body.isOverclocked ? 2.0 : 1.4;
+                    ctx.strokeStyle = body.isOverclocked ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.16)';
+                    ctx.stroke();
+
+                    ctx.rotate(-body.angle);
+
+                    // Emoji Icon Render
+                    const emojiSize = Math.max(12, radius * 0.55);
+                    ctx.font = `${emojiSize}px Pretendard, -apple-system, BlinkMacSystemFont, "system-ui", sans-serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(tier.emoji, 0, -radius * 0.12);
+
+                    // Name Text Render
+                    const textSize = Math.max(8, radius * 0.26);
+                    ctx.font = `800 ${textSize}px Pretendard, -apple-system, BlinkMacSystemFont, "system-ui", sans-serif`;
+                    ctx.fillStyle = tier.textColor;
+                    ctx.fillText(tier.name, 0, radius * 0.44);
+
+                    if (body.isOverclocked) {
+                        ctx.font = `bold ${Math.max(10, radius * 0.28)}px Pretendard, -apple-system, BlinkMacSystemFont, "system-ui", sans-serif`;
+                        ctx.fillStyle = '#fff7ed';
+                        ctx.fillText('⚡', 0, -radius * 0.92);
+                    }
+
+                    ctx.restore();
+                }
+            });
+
+            // Drop Guide Line Rendering
+            if (canDrop && !isGameOver) {
+                const currentTier = TIERS[currentTierIndex];
+                const clampedX = Math.max(currentTier.radius + 10, Math.min(CANVAS_WIDTH - currentTier.radius - 10, dropX));
+
+                ctx.save();
+                ctx.beginPath(); 
+                ctx.setLineDash([5, 5]);
+                ctx.moveTo(clampedX, 42); 
+                ctx.lineTo(clampedX, CANVAS_HEIGHT - 10);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)'; 
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(clampedX, 42);
+                drawTierVisualEffect(ctx, currentTier, currentTier.radius, currentTierIndex + Date.now() / 400);
+                ctx.restore();
+
+                // Falling Preview Circle
+                ctx.beginPath();
+                ctx.arc(clampedX, 42, currentTier.radius, 0, 2 * Math.PI);
+                ctx.fillStyle = currentTier.color; 
+                ctx.globalAlpha = 0.9; 
+                ctx.fill();
+                ctx.lineWidth = 2.5; 
+                ctx.strokeStyle = '#ffffff'; 
+                ctx.stroke();
+
+                ctx.font = `${Math.max(12, currentTier.radius * 0.55)}px sans-serif`;
+                ctx.textAlign = 'center'; 
+                ctx.textBaseline = 'middle';
+                ctx.fillText(currentTier.emoji, clampedX, 42);
+                ctx.restore();
+            }
+        }
+
+        function dropCurrentBall() {
+            if (!canDrop || isGameOver) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (currentMode === 'lowcapacity') {
+                remainingDrops -= 1;
+                if (remainingDrops <= 0) {
+                    modeBadge.textContent = '모드: 저용량 챌린지 · 0회';
+                    triggerGameOver();
+                    return;
+                }
+                modeBadge.textContent = `모드: 저용량 챌린지 · ${remainingDrops}회`;
+            }
+
+            canDrop = false;
+            const tier = TIERS[currentTierIndex];
+            const clampedX = Math.max(tier.radius + 10, Math.min(CANVAS_WIDTH - tier.radius - 10, dropX));
+
+            // 4. 드롭되는 볼 물리 튜닝 (떨림 방지)
+            const body = Bodies.circle(clampedX, 42, tier.radius, {
+                restitution: 0.1,
+                friction: 0.8,
+                frictionAir: 0.002,
+                density: 0.001 * (currentTierIndex + 1),
+                render: { fillStyle: 'transparent' }
+            });
+            body.tierIndex = currentTierIndex;
+            body.baseRestitution = 0.1;
+            body.baseFriction = 0.8;
+            body.baseFrictionAir = 0.002;
+
+            Composite.add(engine.world, body);
+            systemTemp = Math.min(120, systemTemp + 1.8 + currentTierIndex * 0.35);
+            updateTemperatureUI();
+            playSound('drop');
+
+            if (Math.random() < 0.18) {
+                applyOverclockToBody(body);
+            }
+
+            currentTierIndex = nextTierIndex;
+            nextTierIndex = getRandomDropTier();
+            updateNextPreviewUI();
+
+            setTimeout(() => { if (!isGameOver) canDrop = true; }, 500);
+        }
+
+        let overflowTimer = 0;
+        function checkGameOverCondition() {
+            if (isGameOver) return;
+            const bodies = Composite.allBodies(engine.world);
+            let overflow = false;
+
+            for (let body of bodies) {
+                if (body.tierIndex !== undefined) {
+                    const topY = body.position.y - TIERS[body.tierIndex].radius;
+                    if (topY < DEADLINE_Y && Math.abs(body.velocity.y) < 0.2) {
+                        overflow = true; break;
+                    }
+                }
+            }
+
+            if (overflow) {
+                overflowTimer++;
+                if (overflowTimer > 80) triggerGameOver();
+            } else {
+                overflowTimer = Math.max(0, overflowTimer - 1);
+            }
+        }
+
+        function triggerGameOver() {
+            isGameOver = true; canDrop = false;
+            playSound('gameover');
+            const topTier = TIERS[highestRankAchieved];
+            finalRank.textContent = `${topTier.emoji} ${topTier.name}`;
+            finalRank.style.color = topTier.color;
+            finalScore.textContent = `${score.toLocaleString()}점`;
+            gameOverModal.classList.remove('hidden');
+        }
+
+        // Precise Responsive Touch / Mouse Coordinate Translation
+        function updatePointerPosition(e) {
+            const rect = canvasWrapper.getBoundingClientRect();
+            let clientX = e.clientX;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+            }
+            const scaleX = CANVAS_WIDTH / rect.width;
+            dropX = (clientX - rect.left) * scaleX;
+        }
+
+        modeButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                currentMode = button.dataset.mode;
+                updateModeSelectionUI();
+            });
+        });
+
+        btnStartGame.addEventListener('click', () => {
+            initGame(currentMode);
+        });
+
+        btnFan.addEventListener('click', coolSystem);
+        btnFan.addEventListener('touchend', (e) => {
+            coolSystem();
+            e.preventDefault();
+        });
+
+        canvasWrapper.addEventListener('mousemove', updatePointerPosition);
+        canvasWrapper.addEventListener('touchmove', (e) => { 
+            updatePointerPosition(e); 
+            e.preventDefault(); 
+        }, { passive: false });
+
+        canvasWrapper.addEventListener('touchstart', (e) => {
+            updatePointerPosition(e);
+            e.preventDefault();
+        }, { passive: false });
+
+        canvasWrapper.addEventListener('click', dropCurrentBall);
+        canvasWrapper.addEventListener('touchend', (e) => { 
+            dropCurrentBall(); 
+            e.preventDefault(); 
+        });
+
+        // UI Event Handlers
+        btnRestart.addEventListener('click', () => initGame(currentMode));
+        btnModalRestart.addEventListener('click', () => initGame(currentMode));
+        btnSound.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            btnSound.innerHTML = soundEnabled 
+                ? '<i class="fa-solid fa-volume-high"></i>' 
+                : '<i class="fa-solid fa-volume-xmark text-rose-400"></i>';
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderTierGuide();
+            updateModeSelectionUI();
+            if (modeInfoPanel) modeInfoPanel.classList.remove('hidden');
+            startMenu.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
